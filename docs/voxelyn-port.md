@@ -46,10 +46,43 @@ Checked with `testpacks/voxelyn-test` (stone tinted by block id, planks show the
 
 Not done yet:
 
-- Shadow pass terrain (the three `TODO(voxelyn)` in `ShadowRenderer`), so packs draw no terrain shadows.
 - Core-profile packs: `SodiumCoreTransformer` still expects Sodium's data.
 - The built-in fallback terrain program has not been checked on its own.
-- `at_midBlock.w` (light emission) is always 0, and the render type in `mc_Entity.y` is always 0.
 - Multi-draw terrain under a pack.
-- One run crashed with "missing world UBO ... Globals" on the translucent pass; three later runs were clean. The error now lists what was bound.
-- No comparison against upstream Iris yet.
+- A run without Fabric API (the game's own `addQuad` path) has not been tried.
+
+## Shadows and the comparison with Iris (26 December 2026)
+
+Shadow pass. The middle of `ShadowRenderer.renderShadowPass` (cut with Sodium) is back: terrain, entities, block
+entity drawing, the pre-translucent depth copy and translucent terrain. Terrain comes from the game's own section
+renderer: the player's visible-section list is already swapped out for the pass (`CullingDataCache`), so we fill the
+spare list with every loaded section whose box the shadow frustum sees and call `LevelRenderer.prepareChunkRenders`
+with the shadow model view. The shadow pass does not bind the game's default blocks, so `ExtendedShader` now takes
+`Globals`, `Projection` and `Fog` from `RenderSystem` when the pass has none. That is also the likely cause of the
+one-off "missing world UBO ... Globals" crash seen earlier. Block entities are still not extracted for the shadow
+pass (one `TODO(voxelyn)` left in `extractVisibleBlockEntities`).
+
+Texture sampler. The game samples terrain with a linear sampler and sharpens it in its own terrain shader. A pack
+samples the atlas plainly, so terrain looked blurred. Under a pack the terrain draw now gets the nearest sampler with
+mipmaps (anisotropic filtering keeps the game's sampler). This was the largest single difference from Iris.
+
+Data for packs. `separateAo` is honoured (brightness goes in the colour's alpha). Each face record now also carries
+a second int at byte 28: bit 0 is the render type (0 block, 1 fluid, read as `mc_Entity.y`), bits 8 to 15 the block's
+light emission (read as `at_midBlock.w`).
+
+Comparison. `testpacks/compare/scene.txt` is a fixed scene (flat world, frozen time and weather, no mobs, spectator
+camera) and `diff.py` prints the difference between two screenshots by region. Reference: unmodified Minecraft 26.4.1
+with Fabric Loader 0.20.1, Sodium 0.9.4 and Iris 1.12.5, same world, same options, Complementary Reimagined r5.10.1.
+Numbers are the mean absolute difference per channel, out of 255, at 854x480.
+
+| | whole image | sky | ground | wall | pillar | water | leaves |
+|---|---|---|---|---|---|---|---|
+| Iris against a second Iris run | 0.32 | 0.11 | 0.08 | 0.26 | 0.12 | 5.40 | 5.80 |
+| Voxelyn against Iris, before this work | 2.61 | | | | | | |
+| Voxelyn against Iris, now | 0.80 | 0.12 | 0.36 | 2.36 | 0.75 | 6.33 | 9.75 |
+| Voxelyn against itself 3 s later | 0.49 | | | | | | 14.05 |
+
+What is left: leaves, plants and water are animated and caught at different moments (our own two frames differ more
+there than we differ from Iris). The two-block wall is about 2% darker than Iris on average while the tall pillar and
+the ground match to within 0.5; that points at ambient occlusion where blocks meet the ground, which Sodium computes
+with its own code and we take from the game. Only one pack and one scene have been compared.

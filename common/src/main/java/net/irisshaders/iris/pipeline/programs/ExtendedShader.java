@@ -221,6 +221,17 @@ public class ExtendedShader implements AutoCloseable {
 						String keyName = block.name().startsWith("iris_") ? block.name().substring(5) : block.name();
 						Object buffer = resources.get(keyName);
 
+						// Voxelyn: the game's standard blocks are only on the pass when the caller bound the defaults
+						// (the shadow pass does not), so take them from the render system directly.
+						if (buffer == null) {
+							buffer = switch (keyName) {
+								case "Globals" -> RenderSystem.getGlobalSettingsUniform();
+								case "Projection" -> RenderSystem.getProjectionMatrixBuffer();
+								case "Fog" -> RenderSystem.getShaderFog();
+								default -> null;
+							};
+						}
+
 						// Voxelyn: the game binds some blocks (Globals) as a whole buffer, not a slice.
 						if (buffer instanceof GpuBuffer whole) {
 							buffer = whole.slice();

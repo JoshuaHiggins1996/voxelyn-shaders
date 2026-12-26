@@ -11,6 +11,7 @@ import io.github.douira.glsl_transformer.ast.transform.ASTParser;
 import io.github.douira.glsl_transformer.util.Type;
 import net.irisshaders.iris.gl.shader.ShaderType;
 import net.irisshaders.iris.pipeline.transform.parameter.SodiumParameters;
+import net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.pipeline.variant.TerrainRenderPipelineVariant;
 
@@ -32,6 +33,7 @@ import net.minecraft.client.renderer.pipeline.variant.TerrainRenderPipelineVaria
 public class VanillaTerrainTransformer {
 	/** Byte offset, inside a face record, of the bytes the game leaves unused and we store the block id in. */
 	public static final int BLOCK_ID_OFFSET = 24;
+	public static final int BLOCK_META_OFFSET = 28;
 
 	public static void transform(ASTParser t, TranslationUnit tree, Root root, SodiumParameters parameters) {
 		CommonTransformer.transform(t, tree, root, parameters, false);
@@ -40,8 +42,8 @@ public class VanillaTerrainTransformer {
 
 		if (vertex) {
 			replaceAttribute(t, tree, root, "mc_midTexCoord", "iris_MidTex", "vec4(vox_v.midUv, 0.0, 1.0)");
-			replaceAttribute(t, tree, root, "mc_Entity", "iris_Entity", "vec4(vox_v.entity, 0.0, 0.0, 1.0)");
-			replaceAttribute(t, tree, root, "at_midBlock", "iris_MidBlock", "vec4(vox_v.midBlock * 64.0, 0.0)");
+			replaceAttribute(t, tree, root, "mc_Entity", "iris_Entity", "vec4(vox_v.entity, 0.0, 1.0)");
+			replaceAttribute(t, tree, root, "at_midBlock", "iris_MidBlock", "vec4(vox_v.midBlock * 64.0, vox_v.emission)");
 			replaceAttribute(t, tree, root, "at_tangent", "iris_Tangent", "vox_v.tangent");
 		}
 
@@ -101,7 +103,7 @@ public class VanillaTerrainTransformer {
 		int perFace = variant.vertexFaceSize() / texel;
 		int perBakedFace = variant.vertexBakedFaceSize() / texel;
 		int perBakedVertex = variant.vertexBakedFaceSize() / 4 / texel;
-		if (perFace < 2 || BLOCK_ID_OFFSET + 4 > variant.vertexFaceSize()) {
+		if (perFace < 2 || BLOCK_META_OFFSET + 4 > variant.vertexFaceSize()) {
 			throw new IllegalStateException("The game's terrain face record changed size; the block id has nowhere to go");
 		}
 
@@ -136,7 +138,8 @@ public class VanillaTerrainTransformer {
 				    vec4 tangent;
 				    vec2 midUv;
 				    vec3 midBlock;
-				    float entity;
+				    vec2 entity;
+				    float emission;
 				};
 				""",
 			"""
@@ -195,17 +198,21 @@ public class VanillaTerrainTransformer {
 				    VoxVertex v;
 				    vec3 inSection = offset + p;
 				    v.position = inSection + vec3(vox_section.ChunkPosition - vox_globals.CameraBlockPos) + vox_globals.CameraOffset;
-				    v.color = vec4(vec3((a.y >> 8u) & 0xFFu, (a.y >> 16u) & 0xFFu, (a.y >> 24u) & 0xFFu) / 255.0 * brightness, 1.0);
+				    vec3 tint = vec3((a.y >> 8u) & 0xFFu, (a.y >> 16u) & 0xFFu, (a.y >> 24u) & 0xFFu) / 255.0;
+				    v.color = %s;
 				    v.uv = uv;
 				    v.light = vec2(lightPacked & 0xFFu, (lightPacked >> 8u) & 0xFFu);
 				    v.normal = normal;
 				    v.tangent = tangent;
 				    v.midUv = (uv0 + uv1 + uv2 + uv3) * 0.25;
 				    v.midBlock = block + 0.5 - inSection;
-				    v.entity = float(int(b.z)) - 1.0;
+				    v.entity = vec2(float(int(b.z)) - 1.0, float(b.w & 1u));
+				    v.emission = float((b.w >> 8u) & 0xFFu);
 				    return v;
 				}
-				""".formatted(perFace, perBakedFace),
+				""".formatted(perFace, perBakedFace,
+					// The separateAo directive: the pack wants ambient occlusion in the alpha channel, not baked in.
+					WorldRenderingSettings.INSTANCE.shouldUseSeparateAo() ? "vec4(tint, brightness)" : "vec4(tint * brightness, 1.0)"),
 			"VoxVertex vox_v = vox_decode();");
 	}
 

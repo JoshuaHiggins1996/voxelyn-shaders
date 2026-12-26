@@ -24,6 +24,7 @@ public class MixinSectionBufferBuilder {
 	}, at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/ByteBufferBuilder;reserve(I)J"), require = 1)
 	private long iris$writeBlockId(long pointer) {
 		MemoryUtil.memPutInt(pointer + VanillaTerrainTransformer.BLOCK_ID_OFFSET, TerrainBlockContext.current());
+		MemoryUtil.memPutInt(pointer + VanillaTerrainTransformer.BLOCK_META_OFFSET, TerrainBlockContext.currentMeta());
 		return pointer;
 	}
 }

@@ -299,6 +299,16 @@ public abstract class MixinLevelRenderer {
 		RenderPass renderPass, GpuSampler gpuSampler, GpuTextureView gpuTextureView,
 		ChunkSectionsToRender.ImprovedFogTextures improvedFogTextures, boolean b, boolean b1, Operation<Void> original) {
 		pipeline.setPhase(WorldRenderingPhase.fromTerrainRenderType(group));
+		// Voxelyn: the game samples terrain with a linear sampler and sharpens the result in its own shader. A pack's
+		// shader samples the atlas plainly, so give it the classic nearest sampler (with mipmaps) instead. Anisotropic
+		// filtering keeps the game's sampler.
+		if (pipeline instanceof IrisRenderingPipeline
+			&& this.optionsRenderState.textureFiltering != net.minecraft.client.TextureFilteringMethod.ANISOTROPIC) {
+			gpuSampler = com.mojang.blaze3d.systems.RenderSystem.getSamplerCache()
+				.getSampler(com.mojang.renderpearl.api.textures.AddressMode.CLAMP_TO_EDGE,
+					com.mojang.renderpearl.api.textures.AddressMode.CLAMP_TO_EDGE, com.mojang.renderpearl.api.textures.FilterMode.NEAREST,
+					com.mojang.renderpearl.api.textures.FilterMode.NEAREST, true);
+		}
 		original.call(instance, group, renderPass, gpuSampler, gpuTextureView, improvedFogTextures, b, b1);
 		pipeline.setPhase(WorldRenderingPhase.NONE);
 	}
