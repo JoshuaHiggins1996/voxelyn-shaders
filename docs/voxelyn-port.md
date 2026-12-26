@@ -11,6 +11,9 @@ Forked from Iris `26.4` at `82c5f0ad2` on 26 December 2026. Upstream is the `ups
   - colour packing is in `helpers/ColorABGR` and `helpers/ColorARGB`.
 - Terrain vertex format is the vanilla block format, extended to `IrisVertexFormats.TERRAIN` when a pack is on.
 - NeoForge build removed.
+- **Loads on Voxelyn with shaders off** (26 December 2026): with Fabric API 0.169.2 in the Voxelyn dev client the mod
+  starts, reports "Shaders are disabled because no valid shaderpack is selected", and a flat world renders like
+  vanilla. This needed loader changes (Voxelyn's `docs/fabric-compatibility.md`, "Rule for our own patches").
 
 ## Not done (search for `TODO(voxelyn)`)
 
