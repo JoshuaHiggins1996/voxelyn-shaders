@@ -11,7 +11,9 @@
     "block_rendering.MixinClientLevel",
     "immediate.MixinBufferSource",
     "immediate.MixinLevelRenderer",
-    "immediate.MixinRenderType"
+    "immediate.MixinRenderType",
+    "terrain.MixinSectionBufferBuilder",
+    "terrain.MixinSectionCompiler"
   ],
   "injectors": {
     "defaultRequire": 1

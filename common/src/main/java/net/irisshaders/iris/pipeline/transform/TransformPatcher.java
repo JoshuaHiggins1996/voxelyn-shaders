@@ -44,7 +44,7 @@ import net.irisshaders.iris.pipeline.transform.transformer.DepthTransformer;
 import net.irisshaders.iris.pipeline.transform.transformer.GlintTransformer;
 import net.irisshaders.iris.pipeline.transform.transformer.LayoutTransformer;
 import net.irisshaders.iris.pipeline.transform.transformer.SodiumCoreTransformer;
-import net.irisshaders.iris.pipeline.transform.transformer.SodiumTransformer;
+import net.irisshaders.iris.pipeline.transform.transformer.VanillaTerrainTransformer;
 import net.irisshaders.iris.pipeline.transform.transformer.TextureTransformer;
 import net.irisshaders.iris.pipeline.transform.transformer.VanillaCoreTransformer;
 import net.irisshaders.iris.pipeline.transform.transformer.VanillaTransformer;
@@ -192,7 +192,7 @@ public class TransformPatcher {
 									break;
 								case SODIUM:
 									SodiumParameters sodiumParameters = (SodiumParameters) parameters;
-									SodiumTransformer.transform(transformer, tree, root, sodiumParameters);
+									VanillaTerrainTransformer.transform(transformer, tree, root, sodiumParameters);
 									break;
 								case VANILLA:
 									VanillaTransformer.transform(transformer, tree, root, (VanillaParameters) parameters);

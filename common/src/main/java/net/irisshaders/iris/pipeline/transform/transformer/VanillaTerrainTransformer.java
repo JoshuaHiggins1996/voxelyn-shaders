@@ -1,0 +1,262 @@
+package net.irisshaders.iris.pipeline.transform.transformer;
+
+import io.github.douira.glsl_transformer.ast.node.Identifier;
+import io.github.douira.glsl_transformer.ast.node.TranslationUnit;
+import io.github.douira.glsl_transformer.ast.node.declaration.TypeAndInitDeclaration;
+import io.github.douira.glsl_transformer.ast.node.external_declaration.DeclarationExternalDeclaration;
+import io.github.douira.glsl_transformer.ast.node.type.specifier.BuiltinNumericTypeSpecifier;
+import io.github.douira.glsl_transformer.ast.query.Root;
+import io.github.douira.glsl_transformer.ast.transform.ASTInjectionPoint;
+import io.github.douira.glsl_transformer.ast.transform.ASTParser;
+import io.github.douira.glsl_transformer.util.Type;
+import net.irisshaders.iris.gl.shader.ShaderType;
+import net.irisshaders.iris.pipeline.transform.parameter.SodiumParameters;
+import net.minecraft.client.renderer.BindGroupLayouts;
+import net.minecraft.client.renderer.pipeline.variant.TerrainRenderPipelineVariant;
+
+/**
+ * Voxelyn: rewrites a pack's terrain program (compatibility profile) to read the game's own terrain data.
+ *
+ * <p>The game does not send terrain as vertex attributes. Each face is a 32-byte record in a texel buffer
+ * ({@code TerrainVertexBuffer}), pointing at a shared table of baked quads that holds the corner positions and
+ * texture coordinates. The vertex shader fetches both by {@code gl_VertexID}. This transformer injects that decoding
+ * (the same as the game's {@code core/terrain.vsh}) and derives what packs expect on top of it: the normal, the
+ * tangent, the mid-texture coordinate and the mid-block offset, all from the four corners of the quad.
+ *
+ * <p>The block id for {@code mc_Entity} is not in the game's data. {@code MixinSectionBufferBuilder} writes it into
+ * four unused bytes of each face record.
+ *
+ * <p>Only the per-section draw path is handled (the {@code ChunkSection} uniform block); {@code MixinLevelRenderer}
+ * turns the game's multi-draw path off while a pack is in use.
+ */
+public class VanillaTerrainTransformer {
+	/** Byte offset, inside a face record, of the bytes the game leaves unused and we store the block id in. */
+	public static final int BLOCK_ID_OFFSET = 24;
+
+	public static void transform(ASTParser t, TranslationUnit tree, Root root, SodiumParameters parameters) {
+		CommonTransformer.transform(t, tree, root, parameters, false);
+
+		boolean vertex = parameters.type.glShaderType == ShaderType.VERTEX;
+
+		if (vertex) {
+			replaceAttribute(t, tree, root, "mc_midTexCoord", "iris_MidTex", "vec4(vox_v.midUv, 0.0, 1.0)");
+			replaceAttribute(t, tree, root, "mc_Entity", "iris_Entity", "vec4(vox_v.entity, 0.0, 0.0, 1.0)");
+			replaceAttribute(t, tree, root, "at_midBlock", "iris_MidBlock", "vec4(vox_v.midBlock * 64.0, 0.0)");
+			replaceAttribute(t, tree, root, "at_tangent", "iris_Tangent", "vox_v.tangent");
+		}
+
+		root.replaceExpressionMatches(t, CommonTransformer.glTextureMatrix0, "mat4(1.0)");
+		root.replaceExpressionMatches(t, CommonTransformer.glTextureMatrix1, "iris_LightmapTextureMatrix");
+		tree.parseAndInjectNode(t, ASTInjectionPoint.BEFORE_FUNCTIONS, "uniform mat4 iris_LightmapTextureMatrix;");
+		root.replaceReferenceExpressions(t, "gl_ProjectionMatrix", "iris_undoRevZ(vox_projection.ProjMat)");
+
+		if (vertex) {
+			// Alias of gl_MultiTexCoord1 on 1.15+ for OptiFine
+			root.rename("gl_MultiTexCoord2", "gl_MultiTexCoord1");
+			root.replaceReferenceExpressions(t, "gl_MultiTexCoord0", "vec4(vox_v.uv, 0.0, 1.0)");
+			root.replaceReferenceExpressions(t, "gl_MultiTexCoord1", "vec4(vox_v.light, 0.0, 1.0)");
+			CommonTransformer.patchMultiTexCoord3(t, tree, root, parameters);
+			CommonTransformer.replaceGlMultiTexCoordBounded(t, root, 4, 7);
+
+			root.replaceReferenceExpressions(t, "gl_Color", "vox_v.color");
+			root.replaceReferenceExpressions(t, "gl_Normal", "vox_v.normal");
+
+			if (root.identifierIndex.has("ftransform")) {
+				tree.parseAndInjectNodes(t, ASTInjectionPoint.BEFORE_FUNCTIONS,
+					"vec4 ftransform() { return gl_ModelViewProjectionMatrix * gl_Vertex; }");
+			}
+			root.replaceReferenceExpressions(t, "gl_Vertex", "vec4(vox_v.position, 1.0)");
+		}
+
+		root.replaceReferenceExpressions(t, "gl_NormalMatrix", "mat3(transpose(inverse(vox_terrain.ModelViewMat)))");
+		root.replaceReferenceExpressions(t, "gl_ModelViewMatrixInverse", "inverse(vox_terrain.ModelViewMat)");
+		root.replaceReferenceExpressions(t, "gl_ProjectionMatrixInverse", "inverse(iris_undoRevZ(vox_projection.ProjMat))");
+		root.replaceReferenceExpressions(t, "gl_ModelViewProjectionMatrix",
+			"(iris_undoRevZ(vox_projection.ProjMat) * vox_terrain.ModelViewMat)");
+		root.replaceReferenceExpressions(t, "gl_ModelViewMatrix", "vox_terrain.ModelViewMat");
+
+		if (vertex) {
+			injectDecoding(t, tree);
+		}
+
+		tree.parseAndInjectNodes(t, ASTInjectionPoint.BEFORE_DECLARATIONS, """
+			layout(std140) uniform TerrainUniform {
+			    mat4 ModelViewMat;
+			    ivec2 TextureSize;
+			} vox_terrain;
+			""", """
+			layout(std140) uniform Projection {
+			    mat4 ProjMat;
+			} vox_projection;
+			""");
+
+		CommonTransformer.injectForwardZProjection(t, tree);
+		CommonTransformer.applyIntelHd4000Workaround(root);
+	}
+
+	private static void injectDecoding(ASTParser t, TranslationUnit tree) {
+		// The same sizes the game gives its own terrain shader as defines (RenderPipelines.terrain).
+		TerrainRenderPipelineVariant variant = TerrainRenderPipelineVariant.SOLID;
+		int texel = BindGroupLayouts.TERRAIN_VERTEX_TEXEL_FORMAT.blockSize();
+		int perFace = variant.vertexFaceSize() / texel;
+		int perBakedFace = variant.vertexBakedFaceSize() / texel;
+		int perBakedVertex = variant.vertexBakedFaceSize() / 4 / texel;
+		if (perFace < 2 || BLOCK_ID_OFFSET + 4 > variant.vertexFaceSize()) {
+			throw new IllegalStateException("The game's terrain face record changed size; the block id has nowhere to go");
+		}
+
+		tree.parseAndInjectNodes(t, ASTInjectionPoint.BEFORE_DECLARATIONS,
+			"const float mc_chunkFade = -1.0;",
+			"uniform usamplerBuffer TerrainVertexBuffer;",
+			"""
+				layout(std140) uniform ChunkSection {
+				    ivec3 ChunkPosition;
+				    float ChunkVisibility;
+				    ivec2 BufferStartOffsets;
+				} vox_section;
+				""",
+			"""
+				layout(std140) uniform Globals {
+				    ivec3 CameraBlockPos;
+				    float GlintAlpha;
+				    vec3 CameraOffset;
+				    float GameTime;
+				    vec2 ScreenSize;
+				    int MenuBlurRadius;
+				    int UseRgss;
+				} vox_globals;
+				""",
+			"""
+				struct VoxVertex {
+				    vec3 position;
+				    vec4 color;
+				    vec2 uv;
+				    vec2 light;
+				    vec3 normal;
+				    vec4 tangent;
+				    vec2 midUv;
+				    vec3 midBlock;
+				    float entity;
+				};
+				""",
+			"""
+				vec3 vox_corner(int base, int corner, out vec2 uv) {
+				    int index = base + corner * %d;
+				    vec4 data = uintBitsToFloat(texelFetch(TerrainVertexBuffer, index));
+				    uv = vec2(data.w, uintBitsToFloat(texelFetch(TerrainVertexBuffer, index + 1).r));
+				    return data.xyz;
+				}
+				""".formatted(perBakedVertex),
+			"""
+				VoxVertex vox_decode() {
+				    int face = gl_VertexID >> 2;
+				    int corner = gl_VertexID & 3;
+				    int start = vox_section.BufferStartOffsets.x + face * %d;
+				    uvec4 a = texelFetch(TerrainVertexBuffer, start);
+				    uvec4 b = texelFetch(TerrainVertexBuffer, start + 1);
+
+				    // Where the block is inside its section: 15 steps a block, biased by 7.
+				    vec3 packedPos = vec3(a.x & 0xFFu, (a.x >> 8u) & 0xFFu, (a.x >> 16u) & 0xFFu);
+				    vec3 offset = (packedPos - 7.0) / 15.0;
+				    vec3 block = floor(offset + 0.5);
+
+				    int base = vox_section.BufferStartOffsets.y + int(b.y) * %d;
+				    vec2 uv0; vec2 uv1; vec2 uv2; vec2 uv3;
+				    vec3 p0 = vox_corner(base, 0, uv0);
+				    vec3 p1 = vox_corner(base, 1, uv1);
+				    vec3 p2 = vox_corner(base, 2, uv2);
+				    vec3 p3 = vox_corner(base, 3, uv3);
+				    vec3 p = corner == 0 ? p0 : corner == 1 ? p1 : corner == 2 ? p2 : p3;
+				    vec2 uv = corner == 0 ? uv0 : corner == 1 ? uv1 : corner == 2 ? uv2 : uv3;
+
+				    vec3 normal = cross(p2 - p0, p3 - p1);
+				    float normalLength = length(normal);
+				    normal = normalLength > 0.0 ? normal / normalLength : vec3(0.0, 1.0, 0.0);
+
+				    vec3 e1 = p1 - p0;
+				    vec3 e2 = p2 - p0;
+				    vec2 d1 = uv1 - uv0;
+				    vec2 d2 = uv2 - uv0;
+				    float det = d1.x * d2.y - d2.x * d1.y;
+				    vec4 tangent = vec4(1.0, 0.0, 0.0, 1.0);
+				    if (abs(det) > 1.0e-12) {
+				        vec3 tan = (e1 * d2.y - e2 * d1.y) / det;
+				        vec3 bitan = (e2 * d1.x - e1 * d2.x) / det;
+				        float tanLength = length(tan);
+				        if (tanLength > 0.0) {
+				            tangent = vec4(tan / tanLength, dot(cross(normal, tan), bitan) < 0.0 ? -1.0 : 1.0);
+				        }
+				    }
+
+				    float brightness = float((a.z >> (8u * uint(corner))) & 0xFFu) / 255.0;
+				    uint lightPair = (corner >> 1) == 1 ? b.x : a.w;
+				    uint lightPacked = (lightPair >> (16u * (uint(corner) & 1u))) & 0xFFFFu;
+
+				    VoxVertex v;
+				    vec3 inSection = offset + p;
+				    v.position = inSection + vec3(vox_section.ChunkPosition - vox_globals.CameraBlockPos) + vox_globals.CameraOffset;
+				    v.color = vec4(vec3((a.y >> 8u) & 0xFFu, (a.y >> 16u) & 0xFFu, (a.y >> 24u) & 0xFFu) / 255.0 * brightness, 1.0);
+				    v.uv = uv;
+				    v.light = vec2(lightPacked & 0xFFu, (lightPacked >> 8u) & 0xFFu);
+				    v.normal = normal;
+				    v.tangent = tangent;
+				    v.midUv = (uv0 + uv1 + uv2 + uv3) * 0.25;
+				    v.midBlock = block + 0.5 - inSection;
+				    v.entity = float(int(b.z)) - 1.0;
+				    return v;
+				}
+				""".formatted(perFace, perBakedFace),
+			"VoxVertex vox_v = vox_decode();");
+	}
+
+	/**
+	 * Takes a pack's declaration of a terrain attribute out and gives it a global of the same type instead, read from
+	 * {@code source} (a vec4 expression).
+	 */
+	private static void replaceAttribute(ASTParser t, TranslationUnit tree, Root root, String name, String alias, String source) {
+		if (!root.identifierIndex.has(name)) {
+			return;
+		}
+
+		Type type = null;
+		for (Identifier id : root.identifierIndex.get(name)) {
+			TypeAndInitDeclaration initDeclaration = (TypeAndInitDeclaration) id.getAncestor(2, 0,
+				TypeAndInitDeclaration.class::isInstance);
+			if (initDeclaration == null) {
+				continue;
+			}
+			DeclarationExternalDeclaration declaration = (DeclarationExternalDeclaration) initDeclaration.getAncestor(1, 0,
+				DeclarationExternalDeclaration.class::isInstance);
+			if (declaration == null) {
+				continue;
+			}
+			if (initDeclaration.getType().getTypeSpecifier() instanceof BuiltinNumericTypeSpecifier numeric) {
+				type = numeric.type;
+
+				declaration.detachAndDelete();
+				initDeclaration.detachAndDelete();
+				id.detachAndDelete();
+				break;
+			}
+		}
+
+		root.replaceReferenceExpressions(t, name, alias);
+
+		if (type == null) {
+			type = Type.F32VEC4;
+		}
+
+		String declaration = switch (type) {
+			case FLOAT32 -> "float " + alias + " = (" + source + ").x;";
+			case F32VEC2 -> "vec2 " + alias + " = (" + source + ").xy;";
+			case F32VEC3 -> "vec3 " + alias + " = (" + source + ").xyz;";
+			case F32VEC4 -> "vec4 " + alias + " = " + source + ";";
+			case INT32 -> "int " + alias + " = int((" + source + ").x);";
+			case I32VEC2 -> "ivec2 " + alias + " = ivec2((" + source + ").xy);";
+			case I32VEC3 -> "ivec3 " + alias + " = ivec3((" + source + ").xyz);";
+			case I32VEC4 -> "ivec4 " + alias + " = ivec4(" + source + ");";
+			default -> throw new IllegalStateException("Terrain attribute " + name + " has a type that isn't handled: " + type);
+		};
+		tree.parseAndInjectNode(t, ASTInjectionPoint.BEFORE_DECLARATIONS, declaration);
+	}
+}

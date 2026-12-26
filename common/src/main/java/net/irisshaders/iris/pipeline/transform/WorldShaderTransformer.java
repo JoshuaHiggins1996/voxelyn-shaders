@@ -315,10 +315,11 @@ public class WorldShaderTransformer {
 				});
 			}
 
-			boolean sodium = root.identifierIndex.has("u_Globals");
-			String model = sodium ? "u_ModelViewMatrix" : "iris_transforms.ModelViewMat";
+			// Voxelyn: terrain programs read the game's own terrain uniform blocks (VanillaTerrainTransformer).
+			boolean sodium = root.identifierIndex.has("vox_terrain");
+			String model = sodium ? "vox_terrain.ModelViewMat" : "iris_transforms.ModelViewMat";
 			String projectionFunction = root.identifierIndex.has("iris_toMinusOneToOne") ? "iris_toMinusOneToOne" : "iris_undoRevZ";
-			String projection = sodium ? "u_ProjectionMatrix" : "iris_ProjMat";
+			String projection = sodium ? "vox_projection.ProjMat" : "iris_ProjMat";
 			var replacements = Map.of("iris_NormalMat", "transpose(inverse(mat3(" + model + ")))", "iris_ModelViewMatInverse",
 				"inverse(" + model + ")", "iris_ProjMatInverse", "inverse(" + projectionFunction + "(" + projection + "))");
 

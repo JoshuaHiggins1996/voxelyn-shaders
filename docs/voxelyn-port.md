@@ -28,3 +28,28 @@ Forked from Iris `26.4` at `82c5f0ad2` on 26 December 2026. Upstream is the `ups
 ## Building
 
 `./gradlew :fabric:build` writes `build/libs/voxelyn-shaders-<version>.jar`.
+
+## Terrain through a shader pack (26 December 2026)
+
+Chunk terrain now draws with the pack's own `gbuffers_terrain` and `gbuffers_water` programs, on the game's own renderer.
+
+How it works:
+
+- 26.4 does not send terrain as vertex attributes. Each face is a 32-byte record in a texel buffer (`TerrainVertexBuffer`) that points into a shared table of baked quads. The game's `core/terrain.vsh` fetches both by vertex index.
+- `VanillaTerrainTransformer` rewrites a pack's terrain program to do the same fetch, and derives the normal, tangent, mid-texture coordinate and mid-block offset from the quad's four corners. It replaces `SodiumTransformer` on the `Patch.SODIUM` path, and the `SODIUM_TERRAIN_*` shader keys are now the vanilla terrain keys.
+- `IrisPipelines.getPipeline` routes any pipeline with the `PER_FACE_INCREMENT` define (the game's terrain pipelines) to those keys.
+- The block id for `mc_Entity` is written into four bytes of the face record the game leaves unused (offset 24). `MixinSectionCompiler` notes the block being meshed, `MixinSectionBufferBuilder` writes the id. Fabric API's renderer adds its own copy of the face writer, so both are hooked.
+- The game's multi-draw terrain path is turned off while a pack is in use (`MixinLevelRenderer`), so programs only handle the per-section `ChunkSection` uniform block.
+- `ExtendedShader` accepts a uniform block bound as a whole buffer (the game binds `Globals` that way).
+
+Checked with `testpacks/voxelyn-test` (stone tinted by block id, planks show the tangent, bricks show the mid-texture quadrants, water and glass through `gbuffers_water`) and with Complementary Reimagined r5.10.1, which loads and draws terrain, water, glass, sky and clouds. With shaders off the game still looks like vanilla.
+
+Not done yet:
+
+- Shadow pass terrain (the three `TODO(voxelyn)` in `ShadowRenderer`), so packs draw no terrain shadows.
+- Core-profile packs: `SodiumCoreTransformer` still expects Sodium's data.
+- The built-in fallback terrain program has not been checked on its own.
+- `at_midBlock.w` (light emission) is always 0, and the render type in `mc_Entity.y` is always 0.
+- Multi-draw terrain under a pack.
+- One run crashed with "missing world UBO ... Globals" on the translucent pass; three later runs were clean. The error now lists what was bound.
+- No comparison against upstream Iris yet.

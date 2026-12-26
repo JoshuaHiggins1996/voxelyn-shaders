@@ -285,7 +285,8 @@ public class IrisPipelines {
 	@Nullable
 	public static ShaderKey getPipeline(IrisRenderingPipeline pipeline, RenderPipeline shader, WorldRenderTargets.Phase phase) {
 		boolean shadow = phase == WorldRenderTargets.Phase.SHADOW;
-		if (shader.getLocation().getNamespace().contains("sodium")) {
+		// Voxelyn: the game's own chunk terrain pipelines (RenderPipelines.terrain) take the keys Sodium's used to.
+		if (shader.getShaderDefines().values().containsKey("PER_FACE_INCREMENT")) {
 			return sodiumPipeline(shader, shadow);
 		}
 		if (shadow) {

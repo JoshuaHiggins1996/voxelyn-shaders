@@ -221,8 +221,13 @@ public class ExtendedShader implements AutoCloseable {
 						String keyName = block.name().startsWith("iris_") ? block.name().substring(5) : block.name();
 						Object buffer = resources.get(keyName);
 
+						// Voxelyn: the game binds some blocks (Globals) as a whole buffer, not a slice.
+						if (buffer instanceof GpuBuffer whole) {
+							buffer = whole.slice();
+						}
+
 						if (!(buffer instanceof GpuBufferSlice)) {
-							throw new IllegalStateException("missing world UBO for " + this.name + ": " + keyName);
+							throw new IllegalStateException("missing world UBO for " + this.name + ": " + keyName + " (bound: " + resources.keySet() + ", value: " + (buffer == null ? null : buffer.getClass().getName()) + ")");
 						}
 
 						slice = (GpuBufferSlice) buffer;

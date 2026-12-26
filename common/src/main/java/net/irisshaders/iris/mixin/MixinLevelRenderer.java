@@ -183,6 +183,8 @@ public abstract class MixinLevelRenderer {
 		pipeline = Iris.getPipelineManager().preparePipeline(Iris.getCurrentDimension());
 		if (pipeline instanceof IrisRenderingPipeline) {
 			this.optionsRenderState.improvedFog = false;
+			// Voxelyn: pack terrain programs read the per-section uniform block, not the multi-draw instance data.
+			this.levelRenderState.shouldUseMultiDrawIndirectForTerrain = false;
 		}
 
 		this.disableFrustumCulling = pipeline.shouldDisableFrustumCulling();
