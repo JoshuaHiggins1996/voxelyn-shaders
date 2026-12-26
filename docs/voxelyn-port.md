@@ -48,7 +48,6 @@ Not done yet:
 
 - Core-profile packs: `SodiumCoreTransformer` still expects Sodium's data.
 - The built-in fallback terrain program has not been checked on its own.
-- Multi-draw terrain under a pack.
 - A run without Fabric API (the game's own `addQuad` path) has not been tried.
 
 ## Shadows and the comparison with Iris (26 December 2026)
@@ -86,3 +85,30 @@ What is left: leaves, plants and water are animated and caught at different mome
 there than we differ from Iris). The two-block wall is about 2% darker than Iris on average while the tall pillar and
 the ground match to within 0.5; that points at ambient occlusion where blocks meet the ground, which Sodium computes
 with its own code and we take from the game. Only one pack and one scene have been compared.
+
+## Frame rate and multi-draw terrain (26 December 2026)
+
+Measured in a normal world (seed 20261220, jungle, spectator at 0.5 125 0.5 facing yaw 0 pitch 15), 1920x1080, 16
+chunks, vsync off, the game's idle frame limit off, Complementary Reimagined r5.10.1, 20 to 30 second averages, on a
+Ryzen 9 9950X3D and RTX 5080 with ordinary desktop apps running.
+
+| | average fps |
+|---|---|
+| Voxelyn, pack on, before | 176, 167 |
+| Voxelyn, pack on, now | 477, 400 |
+| Iris 1.12.5 + Sodium 0.9.4, pack on | 430, 404, 421 |
+| Voxelyn, shaders off | 2765, 2572 |
+| Iris + Sodium, shaders off | 2954 |
+
+A sampling profile of the render thread showed 67% of a frame inside `WorldRenderPass.beforeDraw`: the per-section
+draw path makes one draw call per chunk section, and every draw re-applied the whole pack program (pipeline bind,
+sampler resolve, a new descriptor set). Pack terrain now uses the game's multi-draw path instead. There the
+per-section data (`ChunkPosition`, `ChunkVisibility`, `BufferStartOffsets`) arrives as per-instance vertex inputs
+(`DefaultVertexFormat.CHUNK_DATA_INSTANCED`) and a group of sections is one indirect draw. `VanillaTerrainTransformer`
+declares those inputs when `multiDraw()` is true (`RenderSystem.isMultidrawIndirectAvailable()`), and falls back to the
+`ChunkSection` uniform block otherwise; `MixinLevelRenderer` and the shadow pass make the game build the matching draw
+list. After the change the render thread mostly waits on the GPU. The picture is unchanged (0.79 against Iris in the
+comparison scene). The per-section fallback is as slow as before and has not been re-tested since.
+
+Still costing time on the render thread: the shadow pass tests every loaded section against the shadow frustum and
+builds a new draw list each frame (about a quarter of the remaining CPU time).

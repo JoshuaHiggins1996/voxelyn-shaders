@@ -183,8 +183,9 @@ public abstract class MixinLevelRenderer {
 		pipeline = Iris.getPipelineManager().preparePipeline(Iris.getCurrentDimension());
 		if (pipeline instanceof IrisRenderingPipeline) {
 			this.optionsRenderState.improvedFog = false;
-			// Voxelyn: pack terrain programs read the per-section uniform block, not the multi-draw instance data.
-			this.levelRenderState.shouldUseMultiDrawIndirectForTerrain = false;
+			// Voxelyn: pack terrain programs are written for one of the game's two terrain draw paths; keep the game
+			// on that one (multi-draw wherever the GPU supports it).
+			this.levelRenderState.shouldUseMultiDrawIndirectForTerrain = net.irisshaders.iris.pipeline.transform.transformer.VanillaTerrainTransformer.multiDraw();
 		}
 
 		this.disableFrustumCulling = pipeline.shouldDisableFrustumCulling();

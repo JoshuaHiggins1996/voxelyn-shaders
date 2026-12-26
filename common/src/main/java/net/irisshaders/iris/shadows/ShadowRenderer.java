@@ -451,7 +451,8 @@ public class ShadowRenderer {
 					shadowSections.add(section);
 				}
 			}
-			ChunkSectionsToRender sections = vanillaRenderer.prepareChunkRenders(MODELVIEW, true);
+			ChunkSectionsToRender sections = net.irisshaders.iris.pipeline.transform.transformer.VanillaTerrainTransformer.multiDraw()
+				? vanillaRenderer.prepareChunkRendersIndirect(MODELVIEW, true) : vanillaRenderer.prepareChunkRenders(MODELVIEW, true);
 
 			var atlas = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS).getTexture().textureView();
 			if (this.shouldRenderDH) {

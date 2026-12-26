@@ -1,5 +1,6 @@
 package net.irisshaders.iris.pipeline.transform.transformer;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import io.github.douira.glsl_transformer.ast.node.Identifier;
 import io.github.douira.glsl_transformer.ast.node.TranslationUnit;
 import io.github.douira.glsl_transformer.ast.node.declaration.TypeAndInitDeclaration;
@@ -27,13 +28,20 @@ import net.minecraft.client.renderer.pipeline.variant.TerrainRenderPipelineVaria
  * <p>The block id for {@code mc_Entity} is not in the game's data. {@code MixinSectionBufferBuilder} writes it into
  * four unused bytes of each face record.
  *
- * <p>Only the per-section draw path is handled (the {@code ChunkSection} uniform block); {@code MixinLevelRenderer}
- * turns the game's multi-draw path off while a pack is in use.
+ * <p>Both of the game's terrain draw paths are handled. With multi-draw (the default where the GPU supports it) the
+ * per-section data arrives as per-instance vertex inputs, one draw call per group of sections; otherwise it is the
+ * {@code ChunkSection} uniform block, one draw call per section. {@link #multiDraw()} picks, and
+ * {@code MixinLevelRenderer} and the shadow pass make the game use the same path.
  */
 public class VanillaTerrainTransformer {
 	/** Byte offset, inside a face record, of the bytes the game leaves unused and we store the block id in. */
 	public static final int BLOCK_ID_OFFSET = 24;
 	public static final int BLOCK_META_OFFSET = 28;
+
+	/** Whether pack terrain is drawn through the game's multi-draw path. Fixed for the session (a device capability). */
+	public static boolean multiDraw() {
+		return RenderSystem.isMultidrawIndirectAvailable();
+	}
 
 	public static void transform(ASTParser t, TranslationUnit tree, Root root, SodiumParameters parameters) {
 		CommonTransformer.transform(t, tree, root, parameters, false);
@@ -107,16 +115,22 @@ public class VanillaTerrainTransformer {
 			throw new IllegalStateException("The game's terrain face record changed size; the block id has nowhere to go");
 		}
 
+		boolean multiDraw = multiDraw();
+		String section = multiDraw ? "" : "vox_section.";
+
 		tree.parseAndInjectNodes(t, ASTInjectionPoint.BEFORE_DECLARATIONS,
 			"const float mc_chunkFade = -1.0;",
 			"uniform usamplerBuffer TerrainVertexBuffer;",
-			"""
+			multiDraw ? """
+				in ivec3 ChunkPosition;
+				""" : """
 				layout(std140) uniform ChunkSection {
 				    ivec3 ChunkPosition;
 				    float ChunkVisibility;
 				    ivec2 BufferStartOffsets;
 				} vox_section;
 				""",
+			multiDraw ? "in ivec2 BufferStartOffsets;" : "const float vox_unusedSection = 0.0;",
 			"""
 				layout(std140) uniform Globals {
 				    ivec3 CameraBlockPos;
@@ -154,7 +168,7 @@ public class VanillaTerrainTransformer {
 				VoxVertex vox_decode() {
 				    int face = gl_VertexID >> 2;
 				    int corner = gl_VertexID & 3;
-				    int start = vox_section.BufferStartOffsets.x + face * %d;
+				    int start = %sBufferStartOffsets.x + face * %d;
 				    uvec4 a = texelFetch(TerrainVertexBuffer, start);
 				    uvec4 b = texelFetch(TerrainVertexBuffer, start + 1);
 
@@ -163,7 +177,7 @@ public class VanillaTerrainTransformer {
 				    vec3 offset = (packedPos - 7.0) / 15.0;
 				    vec3 block = floor(offset + 0.5);
 
-				    int base = vox_section.BufferStartOffsets.y + int(b.y) * %d;
+				    int base = %sBufferStartOffsets.y + int(b.y) * %d;
 				    vec2 uv0; vec2 uv1; vec2 uv2; vec2 uv3;
 				    vec3 p0 = vox_corner(base, 0, uv0);
 				    vec3 p1 = vox_corner(base, 1, uv1);
@@ -197,7 +211,7 @@ public class VanillaTerrainTransformer {
 
 				    VoxVertex v;
 				    vec3 inSection = offset + p;
-				    v.position = inSection + vec3(vox_section.ChunkPosition - vox_globals.CameraBlockPos) + vox_globals.CameraOffset;
+				    v.position = inSection + vec3(%sChunkPosition - vox_globals.CameraBlockPos) + vox_globals.CameraOffset;
 				    vec3 tint = vec3((a.y >> 8u) & 0xFFu, (a.y >> 16u) & 0xFFu, (a.y >> 24u) & 0xFFu) / 255.0;
 				    v.color = %s;
 				    v.uv = uv;
@@ -210,7 +224,7 @@ public class VanillaTerrainTransformer {
 				    v.emission = float((b.w >> 8u) & 0xFFu);
 				    return v;
 				}
-				""".formatted(perFace, perBakedFace,
+				""".formatted(section, perFace, section, perBakedFace, section,
 					// The separateAo directive: the pack wants ambient occlusion in the alpha channel, not baked in.
 					WorldRenderingSettings.INSTANCE.shouldUseSeparateAo() ? "vec4(tint, brightness)" : "vec4(tint * brightness, 1.0)"),
 			"VoxVertex vox_v = vox_decode();");
