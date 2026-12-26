@@ -86,7 +86,7 @@ public class VanillaTerrainTransformer {
 		root.replaceReferenceExpressions(t, "gl_ModelViewMatrix", "vox_terrain.ModelViewMat");
 
 		if (vertex) {
-			injectDecoding(t, tree);
+			injectDecoding(t, tree, parameters.separateAo);
 		}
 
 		tree.parseAndInjectNodes(t, ASTInjectionPoint.BEFORE_DECLARATIONS, """
@@ -104,7 +104,7 @@ public class VanillaTerrainTransformer {
 		CommonTransformer.applyIntelHd4000Workaround(root);
 	}
 
-	private static void injectDecoding(ASTParser t, TranslationUnit tree) {
+	private static void injectDecoding(ASTParser t, TranslationUnit tree, boolean separateAo) {
 		// The same sizes the game gives its own terrain shader as defines (RenderPipelines.terrain).
 		TerrainRenderPipelineVariant variant = TerrainRenderPipelineVariant.SOLID;
 		int texel = BindGroupLayouts.TERRAIN_VERTEX_TEXEL_FORMAT.blockSize();
@@ -201,7 +201,7 @@ public class VanillaTerrainTransformer {
 				        vec3 bitan = (e2 * d1.x - e1 * d2.x) / det;
 				        float tanLength = length(tan);
 				        if (tanLength > 0.0) {
-				            tangent = vec4(tan / tanLength, dot(cross(normal, tan), bitan) < 0.0 ? -1.0 : 1.0);
+				            tangent = vec4(tan / tanLength, dot(cross(tan, normal), bitan) < 0.0 ? -1.0 : 1.0);
 				        }
 				    }
 
@@ -226,7 +226,7 @@ public class VanillaTerrainTransformer {
 				}
 				""".formatted(section, perFace, section, perBakedFace, section,
 					// The separateAo directive: the pack wants ambient occlusion in the alpha channel, not baked in.
-					WorldRenderingSettings.INSTANCE.shouldUseSeparateAo() ? "vec4(tint, brightness)" : "vec4(tint * brightness, 1.0)"),
+					separateAo ? "vec4(tint, brightness)" : "vec4(tint * brightness, 1.0)"),
 			"VoxVertex vox_v = vox_decode();");
 	}
 

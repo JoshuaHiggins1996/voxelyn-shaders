@@ -17,6 +17,8 @@ public class SodiumParameters extends Parameters {
 	public final AlphaTest alpha;
 	public final boolean shadow;
 	public final boolean translucent;
+	// Voxelyn: the pack's separateAo directive changes the terrain vertex code, so it is part of the cache key.
+	public final boolean separateAo;
 
 	public SodiumParameters(Patch patch, Object2ObjectMap<Tri<String, TextureType, TextureStage>, String> textureMap,
 		Set<String> textureOverrides, AlphaTest alpha, boolean shadow, boolean translucent) {
@@ -25,6 +27,7 @@ public class SodiumParameters extends Parameters {
 		this.alpha = alpha;
 		this.shadow = shadow;
 		this.translucent = translucent;
+		this.separateAo = net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings.INSTANCE.shouldUseSeparateAo();
 	}
 
 	@Override
@@ -45,6 +48,7 @@ public class SodiumParameters extends Parameters {
 		result = prime * result + ((alpha == null) ? 0 : alpha.hashCode());
 		result = prime * result + (shadow ? 1231 : 1237);
 		result = prime * result + (translucent ? 1231 : 1237);
+		result = prime * result + (separateAo ? 1231 : 1237);
 		return result;
 	}
 
@@ -65,6 +69,7 @@ public class SodiumParameters extends Parameters {
 			return false;
 		}
 		if (translucent != other.translucent) return false;
+		if (separateAo != other.separateAo) return false;
 		return shadow == other.shadow;
 	}
 }

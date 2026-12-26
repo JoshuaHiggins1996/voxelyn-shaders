@@ -112,3 +112,24 @@ comparison scene). The per-section fallback is as slow as before and has not bee
 
 Still costing time on the render thread: the shadow pass tests every loaded section against the shadow frustum and
 builds a new draw list each frame (about a quarter of the remaining CPU time).
+
+## Separate ambient occlusion and tangents (26 December 2026)
+
+Leaf canopies under Complementary Reimagined were darker than Iris, with near-black gaps in the leaf texture.
+
+- **Cause:** the pack sets `separateAo = true`, which asks for ambient occlusion in vertex alpha and an unshaded vertex
+  colour. The terrain vertex code is generated for that setting, but the setting was applied after the terrain programs
+  were built, so occlusion stayed multiplied into the colour and the pack darkened those areas a second time.
+- **Fix:** `IrisRenderingPipeline` applies the setting before any program is built, and `SodiumParameters` carries it,
+  so it is part of the transform cache key.
+- **Also fixed:** the tangent's handedness was the opposite of Iris's (`NormalHelper.computeTangentHandedness`). Not the
+  cause of the leaves, but wrong for packs that use normal maps.
+- **Result:** jungle canopy close-up in `perfworld`, average colour of the same patch: ours (55.3, 139.9, 19.9), Iris
+  (55.4, 139.9, 20.0). Before: ours (47.3, 120.2, 17.7) against Iris (49.9, 122.5, 19.6) with shadows off. The fixed
+  comparison scene went from a mean difference of 0.79 to 0.61.
+
+The packs in `testpacks/voxelyn-diag*` draw raw inputs so they can be compared with Iris pixel by pixel: vertex colour,
+light and normals (1), block ids, mid-block, tangents and the shadow map (2), depth and projection (3), texture alpha
+and the cut-out test (4), and vertex colour and alpha with `separateAo` on (5). Pack 5 is the one that showed this.
+
+Still open: one band of the shadow map is empty in ours where Iris has terrain (seen with pack 2).

@@ -216,6 +216,9 @@ public class IrisRenderingPipeline implements WorldRenderingPipeline, ShaderRend
 			this.shouldRenderVignette = programSet.getPackDirectives().vignette();
 			this.shouldWriteRainAndSnowToDepthBuffer = programSet.getPackDirectives().rainDepth();
 			this.oldLighting = programSet.getPackDirectives().isOldLighting();
+			// Voxelyn: set before any terrain program is built. The terrain vertex code is generated for this
+			// setting, so reading it after the programs exist left ambient occlusion baked into the colour.
+			WorldRenderingSettings.INSTANCE.setUseSeparateAo(programSet.getPackDirectives().shouldUseSeparateAo());
 			this.updateNotifier = new FrameUpdateNotifier();
 			this.packDirectives = programSet.getPackDirectives();
 			this.customTextureMap = programSet.getPackDirectives().getTextureMap();
