@@ -21,9 +21,6 @@
   "entrypoints": {
     "modmenu": [
       "net.irisshaders.iris.compat.modmenu.ModMenuIntegration"
-    ],
-    "sodium:config_api_user": [
-      "net.irisshaders.iris.compat.sodium.config.IrisConfig"
     ]
   },
   "mixins": [
@@ -31,16 +28,12 @@
     "mixins.iris.fabric.json",
     "mixins.iris.vertexformat.json",
     "mixins.iris.bettermipmaps.json",
-    "mixins.iris.compat.sodium.json",
     "mixins.iris.compat.dh.json",
     "mixins.iris.fixes.maxfpscrash.json"
   ],
   "accessWidener": "iris.accesswidener",
   "depends": {
-    "fabricloader": ">=0.19.0",
-    "sodium": [
-      ">=0.9.3-"
-    ]
+    "fabricloader": ">=0.19.0"
   },
   "breaks": {
     "embeddium": "*",
@@ -58,9 +51,6 @@
     "immersive_portals": "<=1.4.2"
   },
   "custom": {
-    "sodium:options": {
-      "mixin.features.render.world.sky": false
-    },
     "mc-publish": {
       "loaders": [
         "fabric",

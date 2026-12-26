@@ -1,6 +1,5 @@
 package net.irisshaders.iris.uniforms;
 
-import net.caffeinemc.mods.sodium.client.util.FogStorage;
 import net.irisshaders.iris.gl.uniform.UniformHolder;
 import net.irisshaders.iris.gl.uniform.UniformUpdateFrequency;
 import net.minecraft.client.Minecraft;
@@ -19,9 +18,9 @@ public class FogUniforms {
 		});
 
 		uniforms.uniform1f(UniformUpdateFrequency.PER_FRAME, "fogStart",
-			() -> ((FogStorage) Minecraft.getInstance().gameRenderer).sodium$getFogParameters().environmentalStart());
+			() -> CapturedRenderingState.INSTANCE.getFogStart());
 		uniforms.uniform1f(UniformUpdateFrequency.PER_FRAME, "fogEnd",
-			() -> ((FogStorage) Minecraft.getInstance().gameRenderer).sodium$getFogParameters().environmentalEnd());
+			() -> CapturedRenderingState.INSTANCE.getFogEnd());
 
 		addFogColor(uniforms);
 	}

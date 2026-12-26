@@ -1,17 +1,12 @@
 package net.irisshaders.iris.mixin;
 
 import com.mojang.renderpearl.backend.opengl.GlBackend;
-import net.caffeinemc.mods.sodium.client.SodiumClientMod;
-import net.caffeinemc.mods.sodium.client.gui.SodiumOptions;
 import net.irisshaders.iris.Iris;
-import org.lwjgl.sdl.SDLMessageBox;
 import org.lwjgl.sdl.SDLVideo;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-
-import java.io.IOException;
 
 @Mixin(value = GlBackend.class, priority = 1010)
 public class MixinWindow {
@@ -21,17 +16,6 @@ public class MixinWindow {
 			SDLVideo.SDL_GL_SetAttribute(SDLVideo.SDL_GL_CONTEXT_DEBUG_FLAG, 1);
 			SDLVideo.SDL_GL_SetAttribute(SDLVideo.SDL_GL_CONTEXT_NO_ERROR, 0);
 			Iris.logger.info("OpenGL debug context activated.");
-			if (SodiumClientMod.options().performance.useNoErrorGLContext) {
-				SDLMessageBox.SDL_ShowSimpleMessageBox(SDLMessageBox.SDL_MESSAGEBOX_WARNING, "Iris",
-					"Due to a configuration issue, Iris may crash on this launch. " + "This has been fixed automatically for the next launch.",
-					0L);
-				SodiumClientMod.options().performance.useNoErrorGLContext = false;
-				try {
-					SodiumOptions.writeToDisk(SodiumClientMod.options());
-				} catch (IOException e) {
-					throw new RuntimeException(e);
-				}
-			}
 		}
 	}
 }

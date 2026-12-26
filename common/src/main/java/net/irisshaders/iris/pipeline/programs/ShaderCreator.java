@@ -37,7 +37,7 @@ public class ShaderCreator {
 
 		if (vertexFormat == null) {
 
-			vertexFormat = WorldRenderingSettings.INSTANCE.getVertexFormat().getVertexFormat();
+			vertexFormat = WorldRenderingSettings.INSTANCE.getVertexFormat();
 		}
 		Map<PatchShaderType, String> transformed;
 
@@ -72,7 +72,7 @@ public class ShaderCreator {
 
 		if (vertexFormat == null) {
 
-			vertexFormat = WorldRenderingSettings.INSTANCE.getVertexFormat().getVertexFormat();
+			vertexFormat = WorldRenderingSettings.INSTANCE.getVertexFormat();
 		}
 
 		boolean isLeash = vertexFormat == DefaultVertexFormat.POSITION_COLOR_LIGHTMAP;
@@ -97,7 +97,7 @@ public class ShaderCreator {
 
 		if (vertexFormat == null) {
 
-			vertexFormat = WorldRenderingSettings.INSTANCE.getVertexFormat().getVertexFormat();
+			vertexFormat = WorldRenderingSettings.INSTANCE.getVertexFormat();
 		}
 
 		boolean isLeash = vertexFormat == DefaultVertexFormat.POSITION_COLOR_LIGHTMAP;
@@ -113,7 +113,7 @@ public class ShaderCreator {
 
 	private static ShaderSupplier createSodiumFallback(String name, ShaderKey shaderKey, AlphaTest alpha,
 		BlendModeOverride blendModeOverride, IrisRenderingPipeline parent, boolean shadow) {
-		VertexFormat vertexFormat = WorldRenderingSettings.INSTANCE.getVertexFormat().getVertexFormat();
+		VertexFormat vertexFormat = WorldRenderingSettings.INSTANCE.getVertexFormat();
 		ShaderAttributeInputs inputs = new ShaderAttributeInputs(vertexFormat, false, false, false, false, false);
 		Map<PatchShaderType, String> transformed = TransformPatcher.patchSodium(name, ShaderSynthesizer.sodiumVsh(), null, null, null,
 			ShaderSynthesizer.sodiumFsh(shadow), alpha, parent.getTextureMap(),
@@ -133,7 +133,7 @@ public class ShaderCreator {
 		BlendModeOverride blendModeOverride = source.getDirectives().getBlendModeOverride().orElse(programId.getBlendModeOverride());
 		if (vertexFormat == null) {
 
-			vertexFormat = WorldRenderingSettings.INSTANCE.getVertexFormat().getVertexFormat();
+			vertexFormat = WorldRenderingSettings.INSTANCE.getVertexFormat();
 		}
 		Map<PatchShaderType, String> transformed;
 		if (patchType == Patch.SODIUM) {

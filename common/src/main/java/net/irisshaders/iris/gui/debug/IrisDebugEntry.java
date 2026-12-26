@@ -1,6 +1,5 @@
 package net.irisshaders.iris.gui.debug;
 
-import net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.gui.option.IrisVideoSettings;
 import net.irisshaders.iris.shadows.ShadowRenderer;
@@ -28,16 +27,6 @@ public class IrisDebugEntry implements DebugScreenEntry {
 				"Profile", f -> f.text(pack.getProfileInfo())));
 			debugScreenDisplayer.addFactToGroup(GROUP,
 				"Color Space", f -> f.text(IrisVideoSettings.colorSpace.name()));
-			boolean wasRenderingShadows = ShadowRenderer.ACTIVE;
-			ShadowRenderer.ACTIVE = true;
-			try {
-				if (level != null) {
-					SodiumWorldRenderer.instance().getChunksDebugString((name, fact) ->
-						debugScreenDisplayer.addFactToGroup(GROUP_SHADOW, name, fact));
-				}
-			} finally {
-				ShadowRenderer.ACTIVE = wasRenderingShadows;
-			}
 		} else {
 			debugScreenDisplayer.addToGroup(GROUP, "Shaders are disabled");
 		}

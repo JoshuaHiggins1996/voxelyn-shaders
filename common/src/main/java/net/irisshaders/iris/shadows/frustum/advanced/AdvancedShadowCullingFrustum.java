@@ -2,8 +2,6 @@ package net.irisshaders.iris.shadows.frustum.advanced;
 
 import com.sun.management.HotSpotDiagnosticMXBean;
 import com.sun.management.VMOption;
-import net.caffeinemc.mods.sodium.client.render.viewport.Viewport;
-import net.caffeinemc.mods.sodium.client.render.viewport.ViewportProvider;
 import net.irisshaders.iris.shadows.frustum.BoxCuller;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.world.phys.AABB;
@@ -35,7 +33,7 @@ import java.lang.management.ManagementFactory;
  * are not sensitive to the specific internal ordering of planes and corners, in order to avoid potential bugs at the
  * cost of slightly more computations.</p>
  */
-public class AdvancedShadowCullingFrustum extends Frustum implements ViewportProvider, net.caffeinemc.mods.sodium.client.render.viewport.frustum.Frustum {
+public class AdvancedShadowCullingFrustum extends Frustum {
 	public static final float CHUNK_SECTION_RADIUS = 8.0f /* chunk bounds */;
 	public static final float CHUNK_SECTION_MARGIN = 1.0f /* maximum model extent */ + 0.125f /* epsilon */;
 	public static final float SECTION_HALF_SIZE = CHUNK_SECTION_RADIUS + CHUNK_SECTION_MARGIN;
@@ -411,88 +409,6 @@ public class AdvancedShadowCullingFrustum extends Frustum implements ViewportPro
 			float outsideBoundZ = (plane[2] < 0) ? minZ : maxZ;
 
 			if (Math.fma(plane[0], outsideBoundX, Math.fma(plane[1], outsideBoundY, plane[2] * outsideBoundZ)) < -plane[3]) {
-				return false;
-			}
-		}
-
-		return true;
-	}
-
-	@Override
-	public boolean testAab(float minX, float minY, float minZ, float maxX, float maxY, float maxZ) {
-		return (boxCuller == null || !boxCuller.isCulledSodium(minX, minY, minZ, maxX, maxY, maxZ)) && this.checkCornerVisibility(minX,
-			minY, minZ, maxX, maxY, maxZ) != FrustumIntersection.OUTSIDE;
-	}
-
-	@Override
-	public int intersectAab(float minX, float minY, float minZ, float maxX, float maxY, float maxZ) {
-		if (this.boxCuller == null) {
-			return this.checkCornerVisibility(minX, minY, minZ, maxX, maxY, maxZ);
-		}
-
-		var distanceResult = this.boxCuller.intersectAab(minX, minY, minZ, maxX, maxY, maxZ);
-		if (distanceResult == FrustumIntersection.OUTSIDE) {
-			return FrustumIntersection.OUTSIDE;
-		}
-
-		var frustumResult = this.checkCornerVisibility(minX, minY, minZ, maxX, maxY, maxZ);
-		if (frustumResult == FrustumIntersection.OUTSIDE) {
-			return FrustumIntersection.OUTSIDE;
-		}
-
-		if (frustumResult == FrustumIntersection.INSIDE && distanceResult == FrustumIntersection.INSIDE) {
-			return FrustumIntersection.INSIDE;
-		}
-
-		return FrustumIntersection.INTERSECT;
-	}
-
-	@Override
-	public Viewport sodium$createViewport() {
-		return new Viewport(this, position.set(x, y, z));
-	}
-
-	@Override
-	public boolean testSection(float x, float y, float z) {
-		float minX = x - SECTION_HALF_SIZE;
-		float maxX = x + SECTION_HALF_SIZE;
-		float minY = y - SECTION_HALF_SIZE;
-		float maxY = y + SECTION_HALF_SIZE;
-		float minZ = z - SECTION_HALF_SIZE;
-		float maxZ = z + SECTION_HALF_SIZE;
-
-		for (int i = 0; i < planeCount; ++i) {
-			float[] plane = planes[i];
-
-			float testX = (plane[0] < 0.0f) ? minX : maxX;
-			float testY = (plane[1] < 0.0f) ? minY : maxY;
-			float testZ = (plane[2] < 0.0f) ? minZ : maxZ;
-
-			if (Math.fma(plane[0], testX, Math.fma(plane[1], testY, plane[2] * testZ)) < -plane[3]) {
-				return false;
-			}
-		}
-
-		return true;
-	}
-
-	@Override
-	public boolean testSectionExpanded(float originX, float originY, float originZ, float extend) {
-		float minX = originX - extend;
-		float maxX = originX + extend;
-		float minY = originY - extend;
-		float maxY = originY + extend;
-		float minZ = originZ - extend;
-		float maxZ = originZ + extend;
-
-		for (int i = 0; i < planeCount; ++i) {
-			float[] plane = planes[i];
-
-			float testX = (plane[0] < 0.0f) ? minX : maxX;
-			float testY = (plane[1] < 0.0f) ? minY : maxY;
-			float testZ = (plane[2] < 0.0f) ? minZ : maxZ;
-
-			if (Math.fma(plane[0], testX, Math.fma(plane[1], testY, plane[2] * testZ)) < -plane[3]) {
 				return false;
 			}
 		}

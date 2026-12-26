@@ -1,13 +1,12 @@
 package net.irisshaders.iris.uniforms;
 
-import net.caffeinemc.mods.sodium.client.util.FogParameters;
-import net.caffeinemc.mods.sodium.client.util.FogStorage;
 import net.irisshaders.iris.compat.dh.DHCompat;
 import net.irisshaders.iris.gl.uniform.UniformHolder;
 import net.irisshaders.iris.shaderpack.properties.PackDirectives;
 import net.irisshaders.iris.shadows.ShadowMatrices;
 import net.irisshaders.iris.shadows.ShadowRenderer;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.fog.FogData;
 import net.minecraft.util.Mth;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -23,17 +22,17 @@ public class IrisInternalUniforms {
 
 	public static void addFrameUniforms(UniformHolder uniforms) {
 		uniforms.uniform4f(PER_FRAME, "iris_FogColor", () -> {
-			FogParameters fog = ((FogStorage) Minecraft.getInstance().gameRenderer).sodium$getFogParameters();
+			FogData fog = CapturedRenderingState.INSTANCE.getFogData();
 
-			if (fog == FogParameters.NONE)
+			if (fog == null)
 				return ONE;
-			return new Vector4f(fog.red(), fog.green(), fog.blue(), fog.alpha());
+			return new Vector4f(fog.color);
 		});
 
 		uniforms.uniform1f(PER_FRAME, "iris_FogStart",
-			() -> ((FogStorage) Minecraft.getInstance().gameRenderer).sodium$getFogParameters().environmentalStart());
+			() -> CapturedRenderingState.INSTANCE.getFogStart());
 		uniforms.uniform1f(PER_FRAME, "iris_FogEnd",
-			() -> ((FogStorage) Minecraft.getInstance().gameRenderer).sodium$getFogParameters().environmentalEnd());
+			() -> CapturedRenderingState.INSTANCE.getFogEnd());
 
 		uniforms.uniform1f(PER_FRAME, "iris_FogDensity", () -> {
 			// ensure that the minimum value is 0.0

@@ -95,7 +95,6 @@ import net.irisshaders.iris.uniforms.VanillaUniforms;
 import net.irisshaders.iris.uniforms.buffer.FrameUniforms;
 import net.irisshaders.iris.uniforms.builtin.BuiltinReplacementUniforms;
 import net.irisshaders.iris.uniforms.custom.CustomUniforms;
-import net.irisshaders.iris.vertices.sodium.terrain.FormatAnalyzer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.TextureFilteringMethod;
@@ -236,7 +235,7 @@ public class IrisRenderingPipeline implements WorldRenderingPipeline, ShaderRend
 			this.occlusionCulling = programSet.getPackDirectives().shouldUseOcclusionCulling();
 			this.resolver = new ProgramFallbackResolver(programSet);
 			this.pack = programSet.getPack();
-			WorldRenderingSettings.INSTANCE.setVertexFormat(FormatAnalyzer.createFormat(true, true, true, true));
+			WorldRenderingSettings.INSTANCE.setVertexFormat(net.irisshaders.iris.vertices.IrisVertexFormats.TERRAIN);
 
 			RenderTarget main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
 			GpuTexture depthTexture = main.getDepthTexture();

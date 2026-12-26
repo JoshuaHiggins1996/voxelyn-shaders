@@ -1,6 +1,5 @@
 package net.irisshaders.iris.mixin;
 
-import net.caffeinemc.mods.sodium.client.services.PlatformRuntimeInformation;
 import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.client.gui.components.debug.DebugScreenEntry;
 import net.minecraft.client.gui.components.debug.DebugScreenEntryList;
@@ -28,7 +27,7 @@ public class MixinDebugScreenEntriesList {
 		this.allStatuses.putIfAbsent(ResourceKey.create(ClientRegistries.DEBUG_SCREEN_ENTRY, Identifier.fromNamespaceAndPath("iris", "iris")),
 			DebugScreenEntryStatus.IN_OVERLAY);
 
-		if (PlatformRuntimeInformation.getInstance().isDevelopmentEnvironment()) {
+		if (net.irisshaders.iris.platform.IrisPlatformHelpers.getInstance().isDevelopmentEnvironment()) {
 			this.allStatuses.putIfAbsent(ResourceKey.create(ClientRegistries.DEBUG_SCREEN_ENTRY, Identifier.fromNamespaceAndPath("iris", "debug")),
 				DebugScreenEntryStatus.IN_OVERLAY);
 		}

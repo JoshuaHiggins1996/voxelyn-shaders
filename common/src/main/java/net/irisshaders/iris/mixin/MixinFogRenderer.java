@@ -45,6 +45,7 @@ public class MixinFogRenderer {
 	@Inject(method = "setupFog", at = @At("RETURN"))
 	private void render(Camera camera, int renderDistanceInChunks, DeltaTracker deltaTracker, float darkenWorldAmount, ClientLevel level,
 		boolean shouldCreateBossFog, CallbackInfoReturnable<FogData> cir) {
+		CapturedRenderingState.INSTANCE.setFogData(cir.getReturnValue());
 		CapturedRenderingState.INSTANCE.setFogColor(cir.getReturnValue().color.x, cir.getReturnValue().color.y,
 			cir.getReturnValue().color.z);
 	}

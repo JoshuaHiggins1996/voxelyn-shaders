@@ -13,7 +13,6 @@ import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
-import net.caffeinemc.mods.sodium.client.util.GameRendererStorage;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.MojLambdas;
 import net.irisshaders.iris.NeoLambdas;
@@ -169,8 +168,8 @@ public abstract class MixinLevelRenderer {
 
 		IrisTimeUniforms.updateTime();
 		CapturedRenderingState.INSTANCE.setGbufferModelView(cameraState.viewRotationMatrix);
-		CapturedRenderingState.INSTANCE.setGbufferProjection(
-			MatrixUtils.undoRevZ(new Matrix4f(((GameRendererStorage) Minecraft.getInstance().gameRenderer).sodium$getProjectionMatrix())));
+		CapturedRenderingState.INSTANCE.setLevelProjection(cameraState.projectionMatrix);
+		CapturedRenderingState.INSTANCE.setGbufferProjection(MatrixUtils.undoRevZ(new Matrix4f(cameraState.projectionMatrix)));
 		float fakeTickDelta = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
 		CapturedRenderingState.INSTANCE.setTickDelta(fakeTickDelta);
 		if (((CloudRendererAccessor) this.cloudRenderer).getTexture() != null) {

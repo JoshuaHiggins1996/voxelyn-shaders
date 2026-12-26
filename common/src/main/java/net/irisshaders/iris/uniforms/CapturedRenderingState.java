@@ -8,6 +8,35 @@ import org.joml.Vector3d;
 import org.joml.Vector4i;
 
 public class CapturedRenderingState {
+	private final Matrix4f levelProjection = new Matrix4f();
+	private net.minecraft.client.renderer.fog.FogData fogData;
+
+	/** The level projection matrix as the game built it this frame (reverse-Z, not undone). */
+	public Matrix4fc getLevelProjection() {
+		return levelProjection;
+	}
+
+	public void setLevelProjection(Matrix4fc projection) {
+		this.levelProjection.set(projection);
+	}
+
+	public float getFogStart() {
+		return fogData == null ? 0.0f : fogData.environmentalStart;
+	}
+
+	public float getFogEnd() {
+		return fogData == null ? 0.0f : fogData.environmentalEnd;
+	}
+
+	/** The fog the game set up for this frame, or null before the first frame. */
+	public net.minecraft.client.renderer.fog.FogData getFogData() {
+		return fogData;
+	}
+
+	public void setFogData(net.minecraft.client.renderer.fog.FogData fogData) {
+		this.fogData = fogData;
+	}
+
 
 	public static final CapturedRenderingState INSTANCE = new CapturedRenderingState();
 

@@ -8,7 +8,6 @@ import com.mojang.blaze3d.vertex.VertexFormatElement;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntMaps;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
-import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkMeshFormats;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings;
 import net.minecraft.client.renderer.pipeline.RenderPipelines;
@@ -79,8 +78,6 @@ public class IrisVertexFormats {
 			return ENTITY;
 		} else if (Objects.equals(format, DefaultVertexFormat.ENTITY_GLINT_SPECIAL)) {
 			return ENTITY_GLINT_SPECIAL;
-		} else if (Objects.equals(format, ChunkMeshFormats.COMPACT.getVertexFormat())) {
-			return WorldRenderingSettings.INSTANCE.getVertexFormat().getVertexFormat();
 		}
 		return format;
 	}

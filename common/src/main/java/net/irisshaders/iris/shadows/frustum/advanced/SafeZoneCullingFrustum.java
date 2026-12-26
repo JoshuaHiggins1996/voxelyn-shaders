@@ -1,13 +1,12 @@
 package net.irisshaders.iris.shadows.frustum.advanced;
 
-import net.caffeinemc.mods.sodium.client.render.viewport.frustum.Frustum;
 import net.irisshaders.iris.shadows.frustum.BoxCuller;
 import net.minecraft.world.phys.AABB;
 import org.joml.FrustumIntersection;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 
-public class SafeZoneCullingFrustum extends AdvancedShadowCullingFrustum implements Frustum {
+public class SafeZoneCullingFrustum extends AdvancedShadowCullingFrustum {
 	private final BoxCuller distanceCuller;
 
 	public SafeZoneCullingFrustum(Matrix4fc modelViewProjection, Matrix4fc shadowProjection, Vector3f shadowLightVectorFromOrigin,
@@ -50,49 +49,4 @@ public class SafeZoneCullingFrustum extends AdvancedShadowCullingFrustum impleme
 		return isVisible(minX, minY, minZ, maxX, maxY, maxZ);
 	}
 
-	@Override
-	public boolean testAab(float minX, float minY, float minZ, float maxX, float maxY, float maxZ) {
-		if (distanceCuller != null && distanceCuller.isCulledSodium(minX, minY, minZ, maxX, maxY, maxZ)) {
-			return false;
-		}
-
-		if (boxCuller != null && !boxCuller.isCulledSodium(minX, minY, minZ, maxX, maxY, maxZ)) {
-			return true;
-		}
-
-		return this.checkCornerVisibility(minX, minY, minZ, maxX, maxY, maxZ) != FrustumIntersection.OUTSIDE;
-	}
-
-
-	@Override
-	public int intersectAab(float minX, float minY, float minZ, float maxX, float maxY, float maxZ) {
-		var distanceResult = this.distanceCuller.intersectAab(minX, minY, minZ, maxX, maxY, maxZ);
-		if (distanceResult == FrustumIntersection.OUTSIDE) {
-			return FrustumIntersection.OUTSIDE;
-		}
-
-		var safeZoneResult = FrustumIntersection.OUTSIDE;
-		if (this.boxCuller != null) {
-			safeZoneResult = this.boxCuller.intersectAab(minX, minY, minZ, maxX, maxY, maxZ);
-			if (safeZoneResult == FrustumIntersection.INSIDE) {
-				return FrustumIntersection.INSIDE;
-			}
-		}
-
-		if (distanceResult == FrustumIntersection.INTERSECT && safeZoneResult == FrustumIntersection.INTERSECT) {
-			return FrustumIntersection.INTERSECT;
-		}
-
-		var frustumResult = this.checkCornerVisibility(minX, minY, minZ, maxX, maxY, maxZ);
-
-		if (safeZoneResult == FrustumIntersection.OUTSIDE && frustumResult == FrustumIntersection.OUTSIDE) {
-			return FrustumIntersection.OUTSIDE;
-		}
-
-		if (frustumResult == FrustumIntersection.INSIDE && distanceResult == FrustumIntersection.INSIDE) {
-			return FrustumIntersection.INSIDE;
-		}
-
-		return FrustumIntersection.INTERSECT;
-	}
 }

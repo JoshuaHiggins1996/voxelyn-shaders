@@ -1,7 +1,7 @@
 package net.irisshaders.iris.targets.backed;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import net.caffeinemc.mods.sodium.api.util.ColorARGB;
+import net.irisshaders.iris.helpers.ColorARGB;
 
 public class NativeImageBackedSingleColorTexture extends NativeImageBackedTexture {
 	public NativeImageBackedSingleColorTexture(int red, int green, int blue, int alpha) {

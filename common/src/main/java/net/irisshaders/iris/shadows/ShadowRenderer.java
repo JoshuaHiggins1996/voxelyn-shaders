@@ -6,13 +6,6 @@ import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.textures.AddressMode;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
-import net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer;
-import net.caffeinemc.mods.sodium.client.render.chunk.ChunkRenderMatrices;
-import net.caffeinemc.mods.sodium.client.render.viewport.ViewportProvider;
-import net.caffeinemc.mods.sodium.client.util.FogStorage;
-import net.caffeinemc.mods.sodium.client.util.SodiumChunkSection;
-import net.caffeinemc.mods.sodium.client.world.LevelRendererExtension;
-import net.caffeinemc.mods.sodium.mixin.core.render.world.FrustumAccessor;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.compat.dh.DHCompat;
 import net.irisshaders.iris.gl.GLDebug;
@@ -419,26 +412,14 @@ public class ShadowRenderer {
 		boolean wasChunkCullingEnabled = client.smartCull;
 		client.smartCull = false;
 
-		ChunkRenderMatrices playerMatrices = ((LevelRendererExtension) levelRenderer).sodium$getMatrices();
-		((LevelRendererExtension) levelRenderer).sodium$setMatrices(new ChunkRenderMatrices(shadowProjection, MODELVIEW));
+		// TODO(voxelyn): shadow terrain. Upstream set the shadow matrices on Sodium's chunk renderer here; ours will go
+		// through the vanilla section renderer (see docs/voxelyn-port.md).
 
 		// Always schedule a terrain update
 		// TODO: Only schedule a terrain update if the sun / moon is moving, or the shadow map camera moved.
 		// We have to ensure that we don't regenerate clouds every frame, since that's what needsUpdate ends up doing.
 		// This took up to 10% of the frame time before we applied this fix! That's really bad!
-		SodiumWorldRenderer sodiumWorldRenderer = ((LevelRendererExtension) levelRenderer).sodium$getWorldRenderer();
-		if (sodiumWorldRenderer instanceof ShadowRenderListAccess shadowRenderListAccess) {
-			shadowRenderListAccess.iris$beginShadowRenderListScope();
-		}
 		try {
-			sodiumWorldRenderer.scheduleTerrainUpdate();
-
-			// Sodium replaces LevelExtractor's frustum path with SodiumWorldRenderer.setupTerrain().
-			Frustum shadowFrustum = terrainFrustumHolder.getFrustum();
-			sodiumWorldRenderer.setupTerrain(playerCamera, ((ViewportProvider) shadowFrustum).sodium$createViewport(),
-				((FogStorage) client.gameRenderer).sodium$getFogParameters(),
-				playerCamera.entity() != null && playerCamera.entity().isSpectator(), false,
-				((FrustumAccessor) shadowFrustum).sodium$getMatrix());
 
 			// Don't forget to increment the frame counter! This variable is arbitrary and only used in terrain setup,
 			// and if it's not incremented, the vanilla culling code will get confused and think that it's already seen
@@ -457,11 +438,6 @@ public class ShadowRenderer {
 			//
 			// TODO: Better way of preventing light from leaking into places where it shouldn't
 
-			ChunkSectionsToRender sections = new SodiumChunkSection(((LevelRendererExtension) levelRenderer).sodium$getWorldRenderer(),
-				((LevelRendererExtension) levelRenderer).sodium$getMatrices(), cameraX, cameraY, cameraZ);
-			SodiumWorldRenderer.instance().prepareChunkRendering(((LevelRendererExtension) levelRenderer).sodium$getMatrices(),
-				this.levelRenderState.cameraRenderState.pos.x, this.levelRenderState.cameraRenderState.pos.y,
-				this.levelRenderState.cameraRenderState.pos.z);
 
 			var atlas = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS).getTexture().textureView();
 			if (this.shouldRenderDH) {
@@ -470,129 +446,10 @@ public class ShadowRenderer {
 			// Render all opaque terrain unless pack requests not to
 			if (shouldRenderTerrain) {
 				pipeline.setPhase(WorldRenderingPhase.TERRAIN_SOLID);
-				try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
-					.createRenderPass(() -> "Terrain", RenderPassLayouts.COLOR_DEPTH,
-						Minecraft.getInstance().gameRenderer.mainRenderTarget().getColorTextureView(),
-						Optional.empty(), Minecraft.getInstance().gameRenderer.mainRenderTarget().getDepthTextureView(),
-						OptionalDouble.empty())) {
-					sections.renderGroup(ChunkSectionLayerGroup.OPAQUE, renderPass, theSampler, atlas, null, false, false);
-				}
-				pipeline.setPhase(WorldRenderingPhase.NONE);
-			}
-
-			if (!ShadowRenderCallbacks.isEmpty()) {
-				profiler.popPush("iris_shadow_callbacks");
-				pipeline.setPhase(WorldRenderingPhase.TERRAIN_CUTOUT);
-				ShadowRenderCallbacks.invoke(MODELVIEW, PROJECTION, cameraX, cameraY, cameraZ,
-					CapturedRenderingState.INSTANCE.getTickDelta());
-				pipeline.setPhase(WorldRenderingPhase.NONE);
-			}
-
-			pipeline.setPhase(WorldRenderingPhase.ENTITIES);
-
-			// Reset our viewport in case Sodium overrode it
-
-			profiler.popPush("entities");
-
-			// Get the current tick delta. Normally this is the same as client.getTickDelta(), but when the game is paused,
-			// it is set to a fixed value.
-			final float tickDelta = CapturedRenderingState.INSTANCE.getTickDelta();
-
-			// Create a constrained shadow frustum for entities to avoid rendering faraway entities in the shadow pass,
-			// if the shader pack has requested it. Otherwise, use the same frustum as for terrain.
-			boolean hasEntityFrustum = false;
-
-			if (entityShadowDistanceMultiplier == 1.0F || entityShadowDistanceMultiplier < 0.0F) {
-				entityFrustumHolder.setInfo(terrainFrustumHolder.getFrustum(), terrainFrustumHolder.getDistanceInfo(),
-					terrainFrustumHolder.getCullingInfo());
-			} else {
-				hasEntityFrustum = true;
-				entityFrustumHolder = createShadowFrustum(renderDistanceMultiplier * entityShadowDistanceMultiplier, entityFrustumHolder);
-			}
-
-			Frustum entityShadowFrustum = entityFrustumHolder.getFrustum();
-			entityShadowFrustum.prepare(cameraX, cameraY, cameraZ);
-			this.levelRenderState.reset();
-
-
-			if (shouldRenderEntities) {
-				extractVisibleEntities(playerCamera, entityFrustumHolder.getFrustum(), Minecraft.getInstance().getDeltaTracker(),
-					levelRenderState);
-			} else if (shouldRenderPlayer) {
-				Player player = Minecraft.getInstance().player;
-
-				float g = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
-				if (!player.isSpectator() && !player.isInvisible()) {
-					levelRenderState.entityRenderStates.add(Minecraft.getInstance().getEntityRenderDispatcher().extractEntity(player, g));
-				}
-
-				if (player.getVehicle() != null) {
-					levelRenderState.entityRenderStates.add(
-						Minecraft.getInstance().getEntityRenderDispatcher().extractEntity(player.getVehicle(), g));
-				}
-			}
-
-			// Render nearby entities
-			//
-			// Note: We must use a separate BuilderBufferStorage object here, or else very weird things will happen during
-			// rendering.
-
-			EntityRenderDispatcher dispatcher = levelRenderer.getEntityRenderDispatcher();
-			RenderSystem.getModelViewStack().identity();
-
-			renderedShadowEntities = renderEntities(levelRenderer, dispatcher, modelView, tickDelta, entityShadowFrustum, cameraX, cameraY,
-				cameraZ);
-
-			profiler.popPush("build blockentities");
-
-			if (shouldRenderBlockEntities || shouldRenderLightBlockEntities) {
-				extractVisibleBlockEntities(sodiumWorldRenderer, tickDelta, playerCamera, levelRenderState,
-					!shouldRenderBlockEntities && shouldRenderLightBlockEntities);
-			}
-
-			renderedShadowBlockEntities = renderBlockEntities(levelRenderer, modelView, submitNodeStorage, levelRenderState, playerCamera);
-
-			profiler.popPush("draw entities");
-
-			var frame = featureRenderDispatcher.prepareFrame(submitNodeStorage);
-			try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
-				.createRenderPass(() -> "Terrain", RenderPassLayouts.COLOR_DEPTH,
-					Minecraft.getInstance().gameRenderer.mainRenderTarget().getColorTextureView(),
-					Optional.empty(), Minecraft.getInstance().gameRenderer.mainRenderTarget().getDepthTextureView(),
-					OptionalDouble.empty())) {
-				FeatureRenderDispatcher.renderAllFeatures(renderPass, frame);
-			}
-			frame.close();
-			buffers.endFrame();
-
-			copyPreTranslucentDepth(levelRenderer);
-
-			RenderSystem.getModelViewStack().set(MODELVIEW);
-
-			profiler.popPush("translucent terrain");
-			pipeline.setPhase(WorldRenderingPhase.NONE);
-
-			// TODO: Prevent these calls from scheduling translucent sorting...
-			// It doesn't matter a ton, since this just means that they won't be sorted in the normal rendering pass.
-			// Just something to watch out for, however...
-			if (shouldRenderTranslucent) {
-				pipeline.setPhase(WorldRenderingPhase.TERRAIN_TRANSLUCENT);
-				if (this.shouldRenderDH) {
-					DHCompat.renderLodPass(true);
-				}
-				try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
-					.createRenderPass(() -> "Terrain", RenderPassLayouts.COLOR_DEPTH,
-						Minecraft.getInstance().gameRenderer.mainRenderTarget().getColorTextureView(),
-						Optional.empty(), Minecraft.getInstance().gameRenderer.mainRenderTarget().getDepthTextureView(),
-						OptionalDouble.empty())) {
-					sections.renderGroup(ChunkSectionLayerGroup.TRANSLUCENT, renderPass, theSampler, atlas, null, false, false);
-				}
+				// TODO(voxelyn): draw translucent terrain into the shadow map.
 				pipeline.setPhase(WorldRenderingPhase.NONE);
 			}
 		} finally {
-			if (sodiumWorldRenderer instanceof ShadowRenderListAccess shadowRenderListAccess) {
-				shadowRenderListAccess.iris$endShadowRenderListScope();
-			}
 		}
 
 		IrisRenderSystem.restorePlayerProjection();
@@ -611,8 +468,6 @@ public class ShadowRenderer {
 
 		profiler.popPush("restore gl state");
 
-		// Restore backface culling
-		((LevelRendererExtension) levelRenderer).sodium$setMatrices(playerMatrices);
 
 		// Restore the old viewport
 
@@ -663,9 +518,9 @@ public class ShadowRenderer {
 		return i;
 	}
 
-	private void extractVisibleBlockEntities(SodiumWorldRenderer worldRenderer, float tickDelta, Camera camera,
+	private void extractVisibleBlockEntities(float tickDelta, Camera camera,
 		LevelRenderState levelRenderState, boolean lightsOnly) {
-		worldRenderer.extractBlockEntities(camera, tickDelta, Minecraft.getInstance().level.destructionProgress(), levelRenderState);
+		// TODO(voxelyn): extract block entities for the sections the shadow frustum sees (vanilla section list).
 
 		if (lightsOnly) {
 			Iterator<BlockEntityRenderState> state = levelRenderState.blockEntityRenderStates.iterator();

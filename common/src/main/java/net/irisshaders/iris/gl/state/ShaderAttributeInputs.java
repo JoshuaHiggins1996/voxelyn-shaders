@@ -30,7 +30,7 @@ public class ShaderAttributeInputs {
 
 		if (format == null) {
 			// Sodium. Get current.
-			format = WorldRenderingSettings.INSTANCE.getVertexFormat().getVertexFormat();
+			format = WorldRenderingSettings.INSTANCE.getVertexFormat();
 		}
 
 		this.specialGlint = glint && format.contains("UV3");

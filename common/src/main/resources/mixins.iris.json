@@ -75,7 +75,6 @@
     "MixinRenderPass_Stub",
     "MixinRenderPassLayout",
     "MixinRenderPipeline",
-    "MixinRenderSection",
     "MixinRenderSystem",
     "MixinRenderTarget",
     "MixinRenderType",

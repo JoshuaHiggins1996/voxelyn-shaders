@@ -13,7 +13,6 @@ import com.seibel.distanthorizons.api.methods.events.sharedParameterObjects.DhAp
 import com.seibel.distanthorizons.api.methods.events.sharedParameterObjects.DhApiRenderParam;
 import com.seibel.distanthorizons.api.objects.DhApiResult;
 import com.seibel.distanthorizons.api.objects.math.DhApiMat4f;
-import net.caffeinemc.mods.sodium.client.util.GameRendererStorage;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.shadows.ShadowRenderer;
 import net.irisshaders.iris.shadows.ShadowRenderingState;
@@ -141,7 +140,7 @@ public class LodRendererEvents {
 		var state = CapturedRenderingState.INSTANCE;
 		var modelView = shadow ? ShadowRenderer.MODELVIEW : state.getGbufferModelView();
 		var projection = shadow ? ShadowRenderer.PROJECTION
-			: ((GameRendererStorage) Minecraft.getInstance().gameRenderer).sodium$getProjectionMatrix();
+			: state.getLevelProjection();
 		DhApi.Delayed.renderProxy.renderLodPass(toDhMatrix(modelView), toDhMatrix(projection), state.getRealTickDelta(), level, deferred);
 	}
 

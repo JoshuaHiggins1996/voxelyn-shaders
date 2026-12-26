@@ -1,9 +1,9 @@
 package net.irisshaders.iris.shaderpack.materialmap;
 
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import it.unimi.dsi.fastutil.objects.Object2IntFunction;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
-import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkMeshFormats;
-import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
@@ -24,7 +24,7 @@ public class WorldRenderingSettings {
 	private boolean useSeparateAo;
 	private boolean separateEntityDraws;
 	private boolean voxelizeLightBlocks;
-	private ChunkVertexType chunkVertexFormat;
+	private VertexFormat chunkVertexFormat;
 	private boolean breaksAnisotropy = false;
 
 	public WorldRenderingSettings() {
@@ -34,7 +34,7 @@ public class WorldRenderingSettings {
 		ambientOcclusionLevel = 1.0F;
 		disableDirectionalShading = false;
 		useSeparateAo = false;
-		chunkVertexFormat = ChunkMeshFormats.COMPACT;
+		chunkVertexFormat = DefaultVertexFormat.BLOCK;
 		separateEntityDraws = false;
 		voxelizeLightBlocks = false;
 		hasVillagerConversionId = false;
@@ -135,11 +135,11 @@ public class WorldRenderingSettings {
 		this.useSeparateAo = useSeparateAo;
 	}
 
-	public ChunkVertexType getVertexFormat() {
+	public VertexFormat getVertexFormat() {
 		return chunkVertexFormat;
 	}
 
-	public void setVertexFormat(ChunkVertexType chunkVertexFormat) {
+	public void setVertexFormat(VertexFormat chunkVertexFormat) {
 		if (chunkVertexFormat == this.chunkVertexFormat) {
 			return;
 		}
