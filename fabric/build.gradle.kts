@@ -36,7 +36,7 @@ repositories {
 }
 
 base {
-    archivesName.set("iris-fabric")
+    archivesName.set("voxelyn-shaders")
 }
 
 dependencies {

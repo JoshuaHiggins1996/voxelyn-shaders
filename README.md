@@ -1,3 +1,23 @@
+# Voxelyn Shaders
+
+Shader pack support for [Voxelyn](https://voxelyn.net), forked from [Iris](https://github.com/IrisShaders/Iris) (branch `26.4`, commit `82c5f0ad2`, forked on 26 December 2026).
+
+**This is not Iris and is not made or supported by the Iris team.** Please do not report problems with it to them.
+
+What is different from Iris:
+
+- Sodium is not used or needed. Terrain is drawn through the vanilla renderer.
+- The NeoForge build is removed. This fork builds one Fabric-format jar, which Voxelyn loads through its Fabric compatibility layer.
+- The mod id is `voxelyn_shaders`. It also answers to `iris`, so mods that look for Iris still find it.
+
+Status and the list of what is not working yet are in [docs/voxelyn-port.md](docs/voxelyn-port.md).
+
+Licence: LGPL-3.0, the same as Iris (see `LICENSE`). One bundled library, glsl-transformer, is under the AGPL-3.0 (see `LICENSE-DEPENDENCIES`). The full source of every released build must stay public.
+
+The original Iris readme follows.
+
+---
+
 ![Iris: An open-source shaders mod compatible with OptiFine shader packs](docs/banner.png)
 
 # Iris
