@@ -141,3 +141,11 @@ The empty band in the shadow map (seen with pack 2) is explained below.
 - **Checked with Complementary Reimagined r5.10.1:** Vulkan and OpenGL, day, night, rain, underwater, Nether, End, the
   shader menu, the on/off key, and with 17 other Voxelyn mods. Also the per-section draw path
   (`-Dvoxelyn.shaders.noMultiDraw=true`), which cards without multi-draw use. One graphics card (NVIDIA) only.
+
+## 0.1.2 (28 December 2026)
+
+- **Other mods can ask whether a pack is on.** `VoxelynClient` provides Voxelyn's `ShaderStatus`, so `ctx.shaders()`
+  answers for us: `active()` only in a world that a pack is drawing, `drawingShadows()` during the shadow pass.
+- **Plain Fabric Loader starts again.** Making the keys loaded `VoxelynClient`, which needs Voxelyn's classes.
+  `VoxelynClient` now hands its key registration to `IrisFabricHelpers` instead. On Fabric the keys work with their
+  default letters; they aren't in the Controls screen, which would take Fabric API.

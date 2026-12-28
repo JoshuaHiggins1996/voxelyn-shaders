@@ -14,6 +14,7 @@ import org.lwjgl.system.Configuration;
 
 import java.nio.file.Path;
 import java.text.ParseException;
+import java.util.function.UnaryOperator;
 
 public class IrisFabricHelpers implements IrisPlatformHelpers {
 	static {
@@ -21,6 +22,9 @@ public class IrisFabricHelpers implements IrisPlatformHelpers {
 			//Configuration.GLFW_LIBRARY_NAME.set("/usr/lib/libglfw.so");
 		}
 	}
+	/** Voxelyn: set by {@link VoxelynClient} while it makes the keys. Other loaders never load that class: there the keys work, but only as they are. */
+	static UnaryOperator<KeyMapping> keyRegistrar = UnaryOperator.identity();
+
 	@Override
 	public boolean isModLoaded(String modId) {
 		return FabricLoader.getInstance().isModLoaded(modId);
@@ -57,7 +61,7 @@ public class IrisFabricHelpers implements IrisPlatformHelpers {
 
 	@Override
 	public KeyMapping registerKeyBinding(KeyMapping keyMapping) {
-		return VoxelynClient.register(keyMapping);
+		return keyRegistrar.apply(keyMapping);
 	}
 
 	@Override

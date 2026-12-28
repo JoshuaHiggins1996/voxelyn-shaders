@@ -15,7 +15,7 @@ val PARCHMENT_VERSION by extra { null }
 
 // https://semver.org/
 // Our own version. The Iris version shader packs see is Iris.UPSTREAM_VERSION.
-val MOD_VERSION by extra { "0.1.1" }
+val MOD_VERSION by extra { "0.1.2" }
 
 allprojects {
     apply(plugin = "java")

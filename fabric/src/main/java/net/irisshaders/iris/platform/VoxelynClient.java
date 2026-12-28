@@ -1,8 +1,8 @@
 package net.irisshaders.iris.platform;
 
 import net.irisshaders.iris.Iris;
+import net.irisshaders.iris.api.v0.IrisApi;
 import net.irisshaders.iris.gui.screen.ShaderPackScreen;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
@@ -15,20 +15,22 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.voxelyn.api.client.ClientContext;
 import net.voxelyn.api.client.ClientEvents;
 import net.voxelyn.api.client.ClientModInitializer;
+import net.voxelyn.api.client.render.ShaderStatus;
 
 /**
- * Voxelyn: this mod's client entry point. The renderer itself starts from its mixins; this registers the key bindings
- * and makes the shader pack screen the mod's settings screen in the Mods menu.
+ * Voxelyn: this mod's client entry point. The renderer itself starts from its mixins; this registers the key bindings,
+ * makes the shader pack screen the mod's settings screen in the Mods menu, and tells other mods whether a pack is on.
  */
 public final class VoxelynClient implements ClientModInitializer {
-	private static ClientContext context;
-
 	@Override
 	public void onInitializeClient(ClientContext ctx) {
-		context = ctx;
+		IrisFabricHelpers.keyRegistrar = key -> {
+			ctx.keyMapping(key);
+			return key;
+		};
 		Iris.createKeybinds();
-		context = null;
 		ctx.configScreen(ShaderPackScreen::new);
+		ctx.services().provide(ShaderStatus.class, new Status());
 		ctx.events().listen(ClientEvents.ScreenInit.class, e -> {
 			if (e.screen() instanceof TitleScreen || e.screen() instanceof PauseScreen) {
 				addButton(e);
@@ -54,12 +56,19 @@ public final class VoxelynClient implements ClientModInitializer {
 		}
 	}
 
-	/** Called by {@link Iris#createKeybinds()} through the platform helpers. */
-	static KeyMapping register(KeyMapping key) {
-		if (context == null) {
-			throw new IllegalStateException("Voxelyn Shaders needs the Voxelyn loader: its client entry point did not run");
+	/**
+	 * Voxelyn: what other mods hear from {@code ctx.shaders()}. Iris's own API keeps a pipeline ready outside a world and
+	 * the game's own one when a pack fails to load; neither counts as a pack drawing the world.
+	 */
+	private static final class Status implements ShaderStatus {
+		@Override
+		public boolean active() {
+			return Minecraft.getInstance().level != null && IrisApi.getInstance().isShaderPackInUse();
 		}
-		context.keyMapping(key);
-		return key;
+
+		@Override
+		public boolean drawingShadows() {
+			return IrisApi.getInstance().isRenderingShadowPass();
+		}
 	}
 }

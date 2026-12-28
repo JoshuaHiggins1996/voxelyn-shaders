@@ -16,7 +16,7 @@
     "client": "net.irisshaders.iris.platform.VoxelynClient"
   },
   "depends": {
-    "voxelyn": ">=0.1.9",
+    "voxelyn": ">=0.1.12",
     "minecraft": "26.4.1"
   }
 }
