@@ -11,7 +11,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import org.jetbrains.annotations.Nullable;
 
 public class IrisDebugEntry implements DebugScreenEntry {
-	private static final DebugGroup GROUP = DebugGroup.Builder.titled("Iris").build();
+	private static final DebugGroup GROUP = DebugGroup.Builder.titled("Voxelyn Shaders").build();
 	public static final DebugGroup GROUP_SHADOW = DebugGroup.Builder.titled("Shadows").build();
 
 	@Override

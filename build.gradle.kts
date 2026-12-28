@@ -14,7 +14,8 @@ val FABRIC_API_VERSION by extra { "0.169.2+26.4" }
 val PARCHMENT_VERSION by extra { null }
 
 // https://semver.org/
-val MOD_VERSION by extra { "1.12.4" }
+// Our own version. The Iris version shader packs see is Iris.UPSTREAM_VERSION.
+val MOD_VERSION by extra { "0.1.0" }
 
 allprojects {
     apply(plugin = "java")
@@ -35,39 +36,7 @@ subprojects {
     java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
 
-    fun createVersionString(): String {
-        val builder = StringBuilder()
-
-        val isReleaseBuild = project.hasProperty("build.release")
-        val buildId = System.getenv("GITHUB_RUN_NUMBER")
-
-        if (isReleaseBuild) {
-            builder.append(MOD_VERSION)
-        } else {
-            builder.append(MOD_VERSION.substringBefore('-'))
-            builder.append("-snapshot")
-        }
-
-        builder.append("+mc").append(MINECRAFT_VERSION)
-
-        if (!isReleaseBuild) {
-            if (buildId != null) {
-                builder.append("-build.${buildId}")
-            } else {
-                builder.append("-local")
-            }
-        }
-
-        return builder.toString()
-    }
-
-    tasks.processResources {
-        filesMatching("META-INF/neoforge.mods.toml") {
-            expand(mapOf("version" to createVersionString()))
-        }
-    }
-
-    version = createVersionString()
+    version = MOD_VERSION
     group = "net.irisshaders"
 
     tasks.withType<JavaCompile> {

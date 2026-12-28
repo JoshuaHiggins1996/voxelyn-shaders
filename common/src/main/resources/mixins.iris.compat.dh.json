@@ -3,7 +3,7 @@
   "minVersion": "0.8",
   "plugin": "net.irisshaders.iris.compat.dh.DHMixinConfigPlugin",
   "package": "net.irisshaders.iris.compat.dh.mixin",
-  "compatibilityLevel": "JAVA_8",
+  "compatibilityLevel": "JAVA_25",
   "client": [
     "MixinAdvancedShadowCullingFrustum",
     "MixinBoxCullingFrustum",

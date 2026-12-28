@@ -40,7 +40,18 @@ public class ShaderSynthesizer {
 			""");
 
 		if (!shadow) {
+			// Voxelyn: the game's own fog block, which its terrain draws bind.
 			shader.append("""
+				layout(std140) uniform Fog {
+				    vec4 FogColor;
+				    float FogEnvironmentalStart;
+				    float FogEnvironmentalEnd;
+				    float FogRenderDistanceStart;
+				    float FogRenderDistanceEnd;
+				    float FogSkyEnd;
+				    float FogCloudsEnd;
+				} gameFog;
+
 				float linearFog(float distance, vec2 range) {
 				    if (distance <= range.x) return 0.0;
 				    if (distance >= range.y) return 1.0;
@@ -56,9 +67,10 @@ public class ShaderSynthesizer {
 
 		if (!shadow) {
 			shader.append("""
-				    float fog = max(linearFog(fogDistance.y, u_EnvironmentFog), linearFog(fogDistance.x, u_RenderFog));
-				    fog = max(fog, 1.0 - fadeFactor);
-				    color.rgb = mix(color.rgb, u_FogColor.rgb, fog * u_FogColor.a);
+				    float fog = max(linearFog(fogDistance.y, vec2(gameFog.FogEnvironmentalStart, gameFog.FogEnvironmentalEnd)),
+				        linearFog(fogDistance.x, vec2(gameFog.FogRenderDistanceStart, gameFog.FogRenderDistanceEnd)));
+				    if (fadeFactor >= 0.0) fog = max(fog, 1.0 - fadeFactor);
+				    color.rgb = mix(color.rgb, gameFog.FogColor.rgb, fog * gameFog.FogColor.a);
 				""");
 		}
 

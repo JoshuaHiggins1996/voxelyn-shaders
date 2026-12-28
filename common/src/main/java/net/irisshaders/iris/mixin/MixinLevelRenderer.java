@@ -98,8 +98,6 @@ public abstract class MixinLevelRenderer {
 	@Shadow
 	private @Nullable SkyRenderer skyRenderer;
 	@Unique
-	private boolean warned;
-	@Unique
 	private boolean disableFrustumCulling;
 
 	@Inject(method = {MojLambdas.RENDER_SKY, NeoLambdas.NEO_RENDER_SKY}, require = 1, at = @At(value = "HEAD"))
@@ -258,13 +256,6 @@ public abstract class MixinLevelRenderer {
 		}
 		pipeline.finalizeLevelRendering();
 		pipeline = null;
-
-		if (!warned) {
-			warned = true;
-			Iris.getUpdateChecker().getBetaInfo().ifPresent(info -> Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(
-				Component.literal("A new beta is out for Iris " + info.betaTag + ". Please redownload it.")
-					.withStyle(ChatFormatting.BOLD, ChatFormatting.RED)));
-		}
 
 		IrisRenderSystem.restoreCullingState();
 

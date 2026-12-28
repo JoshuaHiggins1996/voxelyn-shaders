@@ -78,7 +78,13 @@ public class Iris {
 	 * easy branding changes (for forks). You'll still need to change this
 	 * separately in mixin plugin classes & the language files.
 	 */
-	public static final String MODNAME = "Iris";
+	/** Voxelyn: the name players see. This is a fork, so it must not call itself Iris. */
+	public static final String MODNAME = "Voxelyn Shaders";
+	/**
+	 * Voxelyn: the Iris version this fork is based on. Shader packs read it (the {@code IRIS_VERSION} macro) to decide
+	 * which features they may use, so it follows upstream and not our own version number.
+	 */
+	public static final String UPSTREAM_VERSION = "1.12.4";
 	public static final IrisLogging logger = new IrisLogging(MODNAME);
 	public static final boolean IS_FOOL;
 	private static final Map<String, String> shaderPackOptionQueue = new HashMap<>();
@@ -103,7 +109,6 @@ public class Iris {
 	// behavior is more concrete and therefore is more likely to repair a user's issues
 	private static boolean resetShaderPackOptions = false;
 	private static String IRIS_VERSION;
-	private static UpdateChecker updateChecker;
 	private static boolean fallback;
 	private static boolean loadShaderPackWhenPossible;
 
@@ -702,10 +707,6 @@ public class Iris {
 		return irisConfig;
 	}
 
-	public static UpdateChecker getUpdateChecker() {
-		return updateChecker;
-	}
-
 	public static boolean isFallback() {
 		return fallback;
 	}
@@ -802,6 +803,22 @@ public class Iris {
 		return false;
 	}
 
+	/** Voxelyn: makes the key bindings once. The client entry point calls this first, so they are registered in time. */
+	public static void createKeybinds() {
+		if (reloadKeybind != null) {
+			return;
+		}
+
+		reloadKeybind = IrisPlatformHelpers.getInstance().registerKeyBinding(
+			new KeyMapping("iris.keybind.reload", InputConstants.Type.KEYBOARD, InputConstants.KEY_R, irisKeybindCategory));
+		toggleShadersKeybind = IrisPlatformHelpers.getInstance().registerKeyBinding(
+			new KeyMapping("iris.keybind.toggleShaders", InputConstants.Type.KEYBOARD, InputConstants.KEY_K, irisKeybindCategory));
+		shaderpackScreenKeybind = IrisPlatformHelpers.getInstance().registerKeyBinding(
+			new KeyMapping("iris.keybind.shaderPackSelection", InputConstants.Type.KEYBOARD, InputConstants.KEY_I, irisKeybindCategory));
+		wireframeKeybind = IrisPlatformHelpers.getInstance().registerKeyBinding(
+			new KeyMapping("iris.keybind.wireframe", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), irisKeybindCategory));
+	}
+
 	/**
 	 * Called very early on in Minecraft initialization. At this point we *cannot* safely access OpenGL, but we can do
 	 * some very basic setup, config loading, and environment checks.
@@ -814,16 +831,7 @@ public class Iris {
 	public void onEarlyInitialize() {
 		IRIS_VERSION = IrisPlatformHelpers.getInstance().getVersion();
 
-		updateChecker = new UpdateChecker(IRIS_VERSION);
-
-		reloadKeybind = IrisPlatformHelpers.getInstance().registerKeyBinding(
-			new KeyMapping("iris.keybind.reload", InputConstants.Type.KEYBOARD, InputConstants.KEY_R, irisKeybindCategory));
-		toggleShadersKeybind = IrisPlatformHelpers.getInstance().registerKeyBinding(
-			new KeyMapping("iris.keybind.toggleShaders", InputConstants.Type.KEYBOARD, InputConstants.KEY_K, irisKeybindCategory));
-		shaderpackScreenKeybind = IrisPlatformHelpers.getInstance().registerKeyBinding(
-			new KeyMapping("iris.keybind.shaderPackSelection", InputConstants.Type.KEYBOARD, InputConstants.KEY_I, irisKeybindCategory));
-		wireframeKeybind = IrisPlatformHelpers.getInstance().registerKeyBinding(
-			new KeyMapping("iris.keybind.wireframe", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), irisKeybindCategory));
+		createKeybinds();
 
 		DHCompat.run();
 
@@ -846,7 +854,6 @@ public class Iris {
 			logger.error("", e);
 		}
 
-		updateChecker.checkForUpdates(irisConfig);
 
 		initialized = true;
 	}

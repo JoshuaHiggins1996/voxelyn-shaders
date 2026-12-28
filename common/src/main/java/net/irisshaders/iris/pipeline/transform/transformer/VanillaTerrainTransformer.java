@@ -89,6 +89,49 @@ public class VanillaTerrainTransformer {
 			injectDecoding(t, tree, parameters.separateAo);
 		}
 
+		injectUniforms(t, tree);
+
+		CommonTransformer.injectForwardZProjection(t, tree);
+		CommonTransformer.applyIntelHd4000Workaround(root);
+	}
+
+	/**
+	 * The same for a pack written in the core profile, which names its inputs {@code vaPosition}, {@code modelViewMatrix}
+	 * and so on. The pack's own declarations of those are left in place: nothing reads them any more, so the driver
+	 * drops them.
+	 */
+	public static void transformCore(ASTParser t, TranslationUnit tree, Root root, SodiumParameters parameters) {
+		boolean vertex = parameters.type.glShaderType == ShaderType.VERTEX;
+
+		root.rename("alphaTestRef", "iris_currentAlphaTest");
+		root.replaceReferenceExpressions(t, "modelViewMatrix", "vox_terrain.ModelViewMat");
+		root.replaceReferenceExpressions(t, "modelViewMatrixInverse", "inverse(vox_terrain.ModelViewMat)");
+		root.replaceReferenceExpressions(t, "projectionMatrix", "iris_undoRevZ(vox_projection.ProjMat)");
+		root.replaceReferenceExpressions(t, "projectionMatrixInverse", "inverse(iris_undoRevZ(vox_projection.ProjMat))");
+		root.replaceReferenceExpressions(t, "normalMatrix", "mat3(transpose(inverse(vox_terrain.ModelViewMat)))");
+		root.replaceReferenceExpressions(t, "textureMatrix", "mat4(1.0)");
+		// Positions are already relative to the camera.
+		root.replaceReferenceExpressions(t, "chunkOffset", "vec3(0.0)");
+
+		if (vertex) {
+			replaceAttribute(t, tree, root, "mc_midTexCoord", "iris_MidTex", "vec4(vox_v.midUv, 0.0, 1.0)");
+			replaceAttribute(t, tree, root, "mc_Entity", "iris_Entity", "vec4(vox_v.entity, 0.0, 1.0)");
+			replaceAttribute(t, tree, root, "at_midBlock", "iris_MidBlock", "vec4(vox_v.midBlock * 64.0, vox_v.emission)");
+			replaceAttribute(t, tree, root, "at_tangent", "iris_Tangent", "vox_v.tangent");
+			root.replaceReferenceExpressions(t, "vaPosition", "vox_v.position");
+			root.replaceReferenceExpressions(t, "vaColor", "vox_v.color");
+			root.replaceReferenceExpressions(t, "vaNormal", "vox_v.normal");
+			root.replaceReferenceExpressions(t, "vaUV0", "vox_v.uv");
+			root.replaceReferenceExpressions(t, "vaUV1", "ivec2(0, 10)");
+			root.replaceReferenceExpressions(t, "vaUV2", "ivec2(vox_v.light)");
+			injectDecoding(t, tree, parameters.separateAo);
+		}
+
+		injectUniforms(t, tree);
+		CommonTransformer.injectForwardZProjection(t, tree);
+	}
+
+	private static void injectUniforms(ASTParser t, TranslationUnit tree) {
 		tree.parseAndInjectNodes(t, ASTInjectionPoint.BEFORE_DECLARATIONS, """
 			layout(std140) uniform TerrainUniform {
 			    mat4 ModelViewMat;
@@ -99,9 +142,6 @@ public class VanillaTerrainTransformer {
 			    mat4 ProjMat;
 			} vox_projection;
 			""");
-
-		CommonTransformer.injectForwardZProjection(t, tree);
-		CommonTransformer.applyIntelHd4000Workaround(root);
 	}
 
 	private static void injectDecoding(ASTParser t, TranslationUnit tree, boolean separateAo) {

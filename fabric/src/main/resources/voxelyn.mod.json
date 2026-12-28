@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "id": "voxelyn_shaders",
+  "version": "${version}",
+  "name": "Voxelyn Shaders",
+  "description": "Shader packs for Voxelyn: real shadows, moving water, softer light. A modified version of Iris (LGPL-3.0). Not made or supported by the Iris team.",
+  "authors": [
+    "Voxelyn",
+    "coderbot, IMS212, Justsnoopy30, FoundationGames and the other Iris contributors"
+  ],
+  "license": "LGPL-3.0-only",
+  "sources": "https://github.com/JoshuaHiggins1996/voxelyn-shaders",
+  "icon": "assets/iris/icon.png",
+  "side": "client",
+  "entrypoints": {
+    "client": "net.irisshaders.iris.platform.VoxelynClient"
+  },
+  "depends": {
+    "voxelyn": ">=0.1.9",
+    "minecraft": "26.4.1"
+  }
+}

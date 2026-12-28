@@ -22,8 +22,6 @@ public class MixinClientPacketListener {
 			return;
 		}
 
-		Iris.getUpdateChecker().getUpdateMessage().ifPresent(msg -> Minecraft.getInstance().player.sendSystemMessage(msg));
-
 		Iris.getStoredError().ifPresent(e -> Minecraft.getInstance().player.sendSystemMessage(
 			Component.translatable(e instanceof ShaderCompileException ? "iris.load.failure.shader" : "iris.load.failure.generic").append(
 				Component.literal("Copy Info").withStyle(arg -> arg.withUnderlined(true).withColor(ChatFormatting.BLUE)

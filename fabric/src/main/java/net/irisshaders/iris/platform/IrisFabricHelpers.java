@@ -1,6 +1,5 @@
 package net.irisshaders.iris.platform;
 
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
 import net.fabricmc.loader.api.SemanticVersion;
@@ -29,7 +28,7 @@ public class IrisFabricHelpers implements IrisPlatformHelpers {
 
 	@Override
 	public String getVersion() {
-		return FabricLoader.getInstance().getModContainer("iris").get().getMetadata().getVersion().getFriendlyString();
+		return FabricLoader.getInstance().getModContainer("voxelyn_shaders").get().getMetadata().getVersion().getFriendlyString();
 	}
 
 	@Override
@@ -58,7 +57,7 @@ public class IrisFabricHelpers implements IrisPlatformHelpers {
 
 	@Override
 	public KeyMapping registerKeyBinding(KeyMapping keyMapping) {
-		return KeyMappingHelper.registerKeyMapping(keyMapping);
+		return VoxelynClient.register(keyMapping);
 	}
 
 	@Override

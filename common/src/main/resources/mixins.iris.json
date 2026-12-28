@@ -6,7 +6,7 @@
   },
   "package": "net.irisshaders.iris.mixin",
   "refmap": "iris.refmap.json",
-  "compatibilityLevel": "JAVA_8",
+  "compatibilityLevel": "JAVA_25",
   "client": [
     "AbstractSignRendererMixin",
     "BannerRendererAccessor",
@@ -55,6 +55,7 @@
     "MixinItem",
     "MixinItemInHandRenderer",
     "MixinKeyboardHandler",
+    "MixinLevelExtractor_ShadowSections",
     "MixinLevelRenderer",
     "MixinLevelRenderer_SkipRendering",
     "MixinLevelRenderer_Sky",

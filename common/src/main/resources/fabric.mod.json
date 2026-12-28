@@ -6,24 +6,21 @@
   ],
   "version": "${version}",
   "name": "Voxelyn Shaders",
-  "description": "Shader packs for Voxelyn. A fork of Iris that draws terrain through the vanilla renderer instead of Sodium. Not made or supported by the Iris team.",
+  "description": "Shader packs for Voxelyn. A modified version of Iris that needs no other mods. Not made or supported by the Iris team.",
   "authors": [
-    "coderbot",
-    "IMS212",
-    "Justsnoopy30",
-    "FoundationGames"
+    "Voxelyn",
+    "coderbot, IMS212, Justsnoopy30, FoundationGames and the other Iris contributors"
   ],
   "contact": {
-    "homepage": "https://voxelyn.net"
+    "homepage": "https://voxelyn.net",
+    "sources": "https://github.com/JoshuaHiggins1996/voxelyn-shaders"
   },
-  "license": "LGPL-3.0-only",
-  "icon": "assets/iris/textures/gui/iris-logo.png",
+  "license": [
+    "LGPL-3.0-only",
+    "AGPL-3.0-only"
+  ],
+  "icon": "assets/iris/icon.png",
   "environment": "client",
-  "entrypoints": {
-    "modmenu": [
-      "net.irisshaders.iris.compat.modmenu.ModMenuIntegration"
-    ]
-  },
   "mixins": [
     "mixins.iris.json",
     "mixins.iris.fabric.json",
@@ -52,11 +49,6 @@
     "immersive_portals": "<=1.4.2"
   },
   "custom": {
-    "mc-publish": {
-      "loaders": [
-        "fabric"
-      ]
-    },
     "loom:injected_interfaces": {
       "com/mojang/blaze3d/pipeline/RenderTarget": [
         "net/irisshaders/iris/mixinterface/RenderTargetInterface"

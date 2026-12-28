@@ -51,7 +51,6 @@ public class IrisConfig {
 	/**
 	 * If the update notification should be disabled or not.
 	 */
-	private boolean disableUpdateMessage;
 
 	private OptionalBoolean isAMDWorkaroundNeeded;
 
@@ -60,7 +59,6 @@ public class IrisConfig {
 		enableShaders = true;
 		allowUnknownShaders = false;
 		enableDebugOptions = false;
-		disableUpdateMessage = false;
 		isAMDWorkaroundNeeded = OptionalBoolean.DEFAULT;
 		this.propertiesPath = propertiesPath;
 		this.excludedPath = excluded;
@@ -120,10 +118,6 @@ public class IrisConfig {
 		return enableDebugOptions;
 	}
 
-	public boolean shouldDisableUpdateMessage() {
-		return disableUpdateMessage;
-	}
-
 	public void setDebugEnabled(boolean enabled) {
 		enableDebugOptions = enabled;
 	}
@@ -174,7 +168,6 @@ public class IrisConfig {
 		enableShaders = !"false".equals(properties.getProperty("enableShaders"));
 		allowUnknownShaders = "true".equals(properties.getProperty("allowUnknownShaders"));
 		enableDebugOptions = "true".equals(properties.getProperty("enableDebugOptions"));
-		disableUpdateMessage = "true".equals(properties.getProperty("disableUpdateMessage"));
 		isAMDWorkaroundNeeded = OptionalBoolean.valueOf(properties.getProperty("isAMDWorkaroundNeeded", "DEFAULT"));
 		try {
 			IrisVideoSettings.shadowDistance = Integer.parseInt(properties.getProperty("maxShadowRenderDistance", "32"));
@@ -204,7 +197,6 @@ public class IrisConfig {
 		properties.setProperty("enableShaders", Boolean.toString(enableShaders));
 		properties.setProperty("allowUnknownShaders", Boolean.toString(allowUnknownShaders));
 		properties.setProperty("enableDebugOptions", Boolean.toString(enableDebugOptions));
-		properties.setProperty("disableUpdateMessage", Boolean.toString(disableUpdateMessage));
 		properties.setProperty("maxShadowRenderDistance", String.valueOf(IrisVideoSettings.shadowDistance));
 		properties.setProperty("isAMDWorkaroundNeeded", isAMDWorkaroundNeeded.name());
 		properties.setProperty("colorSpace", IrisVideoSettings.colorSpace.name());

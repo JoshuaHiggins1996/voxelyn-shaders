@@ -105,7 +105,6 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 	private @Nullable Runnable mouseReleaseAction = null;
 	private @Nullable AbstractElementWidget<?> draggedButton = null;
 	private MutableComponent developmentComponent;
-	private MutableComponent updateComponent;
 	private float guiButtonHoverTimer = 0.0f;
 	private Button openFolderButton;
 	private OldImageButton showHideButton;
@@ -122,12 +121,6 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 		}
 
 		this.irisTextComponent = Component.literal(irisName).withStyle(ChatFormatting.GRAY);
-
-		if (Iris.getUpdateChecker().getUpdateMessage().isPresent()) {
-			this.updateComponent = Component.literal("New update available!").withStyle(ChatFormatting.GREEN)
-				.withStyle(ChatFormatting.UNDERLINE);
-			irisTextComponent.append(Component.literal(" (outdated)").withStyle(ChatFormatting.RED));
-		}
 
 		refreshForChangedPack();
 	}
@@ -219,9 +212,6 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 		if (this.developmentComponent != null) {
 			guiGraphics.text(font, developmentComponent, 2, this.height - 10, 0xFFFFFFFF);
 			guiGraphics.text(font, irisTextComponent, 2, this.height - 20, 0xFFFFFFFF);
-		} else if (this.updateComponent != null) {
-			guiGraphics.text(font, updateComponent, 2, this.height - 10, 0xFFFFFFFF);
-			guiGraphics.text(font, irisTextComponent, 2, this.height - 20, 0xFFFFFFFF);
 		} else {
 			guiGraphics.text(font, irisTextComponent, 2, this.height - 10, 0xFFFFFFFF);
 		}
@@ -237,17 +227,6 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean bl2) {
-		int widthValue = this.font.width("New update available!");
-		double x = event.x();
-		double y = event.y();
-		if (this.updateComponent != null && x < widthValue && y > (this.height - 10) && y < this.height) {
-			this.minecraft.gui.setScreen(new ConfirmLinkScreen(bl -> {
-				if (bl) {
-					Iris.getUpdateChecker().getUpdateLink().ifPresent(Blaze3D::openUri);
-				}
-				this.minecraft.gui.setScreen(this);
-			}, Iris.getUpdateChecker().getUpdateLink().orElse(null), true));
-		}
 		return super.mouseClicked(event, bl2);
 	}
 

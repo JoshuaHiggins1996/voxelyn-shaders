@@ -157,7 +157,7 @@ public class StandardMacros {
 	 * @return The Iris version string
 	 */
 	public static String getFormattedIrisVersion() {
-		String rawVersion = Iris.getVersion();
+		String rawVersion = Iris.UPSTREAM_VERSION;
 		if (rawVersion == null) {
 			throw new IllegalArgumentException("Could not get current Iris version!");
 		}

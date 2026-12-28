@@ -1,6 +1,3 @@
-import net.fabricmc.loom.task.RunGameTask
-import org.gradle.kotlin.dsl.named
-
 plugins {
     id("java")
     id("idea")
@@ -12,7 +9,6 @@ evaluationDependsOn(":common")
 val MINECRAFT_VERSION: String by rootProject.extra
 val PARCHMENT_VERSION: String? by rootProject.extra
 val FABRIC_LOADER_VERSION: String by rootProject.extra
-val FABRIC_API_VERSION: String by rootProject.extra
 val MOD_VERSION: String by rootProject.extra
 
 repositories {
@@ -44,37 +40,13 @@ dependencies {
 
     implementation("net.fabricmc:fabric-loader:$FABRIC_LOADER_VERSION")
 
-    fun addRuntimeFabricModule(name: String) {
-        val module = fabricApi.module(name, FABRIC_API_VERSION)
-        runtimeOnly(module)
-    }
-
-    fun addCompileFabricModule(name: String) {
-        val module = fabricApi.module(name, FABRIC_API_VERSION)
-        compileOnly(module)
-    }
-
-    fun addEmbeddedFabricModule(name: String) {
-        val module = fabricApi.module(name, FABRIC_API_VERSION)
-        implementation(module)
-        include(module)
-    }
-
     fun implementAndInclude(name: String) {
         implementation(name)
         include(name)
     }
 
-    // Fabric API modules
-    addEmbeddedFabricModule("fabric-api-base")
-    addEmbeddedFabricModule("fabric-key-mapping-api-v1")
-    addEmbeddedFabricModule("fabric-screen-api-v1")
-    addRuntimeFabricModule("fabric-block-getter-api-v2")
-    addRuntimeFabricModule("fabric-rendering-fluids-v1")
-    addRuntimeFabricModule("fabric-resource-loader-v0")
-    addRuntimeFabricModule("fabric-lifecycle-events-v1")
-   // addRuntimeFabricModule("fabric-renderer-api-v1")
-   addCompileFabricModule("fabric-renderer-api-v1")
+    // The Voxelyn API, from a checkout of the loader next door (./gradlew :api:jar there first).
+    compileOnly(files("${providers.gradleProperty("voxelynDir").getOrElse("$rootDir/../inecraft-modapi")}/api/build/libs/api-0.1.0.jar"))
 
     implementAndInclude("org.antlr:antlr4-runtime:4.13.1")
     implementAndInclude("io.github.douira:glsl-transformer:3.0.0-pre3")
@@ -86,50 +58,6 @@ dependencies {
     compileOnly(project(path = ":common", configuration = "headersJar"))
 
     compileOnly(files(rootDir.resolve("DHApi.jar")))
-}
-fun RunGameTask.buildJavaCommand(): Pair<String, String> {
-    val javaExe = javaLauncher.get().executablePath.asFile.absolutePath
-    val args = buildString {
-        allJvmArgs.forEach { append(it).append(' ') }
-        append("-cp ").append(classpath.asPath).append(' ')
-        append(mainClass.get())
-    }
-    return javaExe to args
-}
-
-fun Exec.inheritRunEnvironment(run: RunGameTask) {
-    run.environment.forEach { (k, v) ->
-        environment(k, v)
-    }
-    workingDir = run.workingDir
-    standardInput = System.`in`
-}
-tasks.register<Exec>("nsightGpuTrace") {
-    group = "profiling"
-    description = "Run under Nsight Graphics GPU Trace Profiler."
-    dependsOn("classes")
-
-    val runTask = tasks.named<RunGameTask>("runClient").get()
-    val (javaExe, javaArgs) = runTask.buildJavaCommand()
-
-
-    println(javaExe)
-    println("is")
-    println(javaArgs)
-    inheritRunEnvironment(runTask)
-
-    commandLine(
-        "/opt/nsight-graphics/NVIDIA-Nsight-Graphics-2026.4/host/linux-desktop-nomad-x64/ngfx",
-        "--activity=GPU Trace Profiler",
-        "--exe=$javaExe",
-        "--args=$javaArgs",
-        "--dir=/mnt/code/Iris/fabric/run",
-        "--start-after-hotkey",
-        "--real-time-shader-profiler",
-        "--multi-pass-metrics",
-        "--auto-export",
-        "--max-duration-ms=50"
-    )
 }
 loom {
     if (project(":common").file("src/main/resources/iris.accesswidener").exists()) {
@@ -172,7 +100,7 @@ tasks {
         from(project.project(":common").sourceSets.main.get().resources)
         inputs.property("version", project.version)
 
-        filesMatching("fabric.mod.json") {
+        filesMatching(listOf("fabric.mod.json", "voxelyn.mod.json")) {
             expand(mapOf("version" to project.version))
         }
     }
@@ -181,6 +109,8 @@ tasks {
         duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 
         from(zipTree(project.project(":common").tasks.jar.get().archiveFile))
+
+        from(rootDir) { include("LICENSE", "LICENSE-DEPENDENCIES", "NOTICE.md") }
 
         manifest.attributes["Main-Class"] = "net.irisshaders.iris.LaunchWarn"
     }

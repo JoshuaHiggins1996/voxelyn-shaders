@@ -112,6 +112,9 @@ public class ShadowRenderer {
 	private final boolean shouldRenderLightBlockEntities;
 	private final IrisRenderingPipeline pipeline;
 	private final LevelRenderState levelRenderState;
+	/** Voxelyn: what the last shadow pass drew from, for {@code MixinLevelExtractor_ShadowSections} to have built. */
+	public static final java.util.List<SectionRenderDispatcher.RenderSection> WANTED_SECTIONS = new java.util.ArrayList<>();
+
 	private final SubmitNodeStorage submitNodeStorage;
 	private final FeatureRenderDispatcher featureRenderDispatcher;
 	private boolean packHasVoxelization;
@@ -451,6 +454,8 @@ public class ShadowRenderer {
 					shadowSections.add(section);
 				}
 			}
+			WANTED_SECTIONS.clear();
+			WANTED_SECTIONS.addAll(shadowSections);
 			ChunkSectionsToRender sections = net.irisshaders.iris.pipeline.transform.transformer.VanillaTerrainTransformer.multiDraw()
 				? vanillaRenderer.prepareChunkRendersIndirect(MODELVIEW, true) : vanillaRenderer.prepareChunkRenders(MODELVIEW, true);
 
@@ -651,7 +656,28 @@ public class ShadowRenderer {
 
 	private void extractVisibleBlockEntities(float tickDelta, Camera camera,
 		LevelRenderState levelRenderState, boolean lightsOnly) {
-		// TODO(voxelyn): extract block entities for the sections the shadow frustum sees (vanilla section list).
+		// Voxelyn: chests, beds, signs and the like. The visible section list still holds what the shadow frustum sees
+		// (filled for the terrain above), so this is the game's own gathering loop without the breaking overlay.
+		LevelRenderer vanillaRenderer = Minecraft.getInstance().levelRenderer;
+		var blockEntities = vanillaRenderer.blockEntityRenderDispatcher();
+		for (SectionRenderDispatcher.RenderSection section : vanillaRenderer.visibleSections()) {
+			for (var blockEntity : section.getSectionMesh().getRenderableBlockEntities()) {
+				BlockEntityRenderState state = blockEntities.tryExtractRenderState(blockEntity, tickDelta, null, false);
+				if (state != null) {
+					levelRenderState.blockEntityRenderStates.add(state);
+				}
+			}
+		}
+		// Ones drawn from any distance (beacons) are kept in their own list.
+		for (var blockEntity : Minecraft.getInstance().level.getGloballyRenderedBlockEntities()) {
+			if (blockEntity.isRemoved()) {
+				continue;
+			}
+			BlockEntityRenderState state = blockEntities.tryExtractRenderState(blockEntity, tickDelta, null, true);
+			if (state != null) {
+				levelRenderState.blockEntityRenderStates.add(state);
+			}
+		}
 
 		if (lightsOnly) {
 			Iterator<BlockEntityRenderState> state = levelRenderState.blockEntityRenderStates.iterator();
