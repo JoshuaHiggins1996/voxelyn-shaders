@@ -31,6 +31,7 @@
   "options.iris.shaderPackSettings": "Shader Pack Settings...",
   "options.iris.shaderPackList": "Shader Pack List...",
   "options.iris.refreshShaderPacks": "Refresh Shader Packs",
+  "options.iris.menuButton": "Shaders",
   "options.iris.shaderPackSelection": "Shader Packs...",
   "options.iris.shaderPackSelection.title": "Shader Packs",
   "options.iris.shaderPackSelection.addedPack": "Added Shader Pack \"%s\"",
