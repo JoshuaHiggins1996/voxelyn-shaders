@@ -20,7 +20,7 @@ public class IrisVKProtection {
 					buttons.get(1).buttonID(1).text(MemoryUtil.memUTF8("Switch to OpenGL")).flags(SDLMessageBox.SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT);
 					data.buttons(buttons);
 					data.flags(SDLMessageBox.SDL_MESSAGEBOX_ERROR);
-					data.message(MemoryUtil.memUTF8("Iris has detected multiple crashes caused by your GPU on Vulkan. Would you like to switch to OpenGL, to attempt to solve this?"));
+					data.message(MemoryUtil.memUTF8("Voxelyn Shaders has detected multiple crashes caused by your GPU on Vulkan. Would you like to switch to OpenGL, to attempt to solve this?"));
 					data.title(MemoryUtil.memUTF8("Vulkan crashed!"));
 					var buff = MemoryUtil.memAllocInt(1);
 					if (!SDLMessageBox.SDL_ShowMessageBox(data, buff)) {

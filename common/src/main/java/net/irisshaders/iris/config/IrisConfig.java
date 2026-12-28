@@ -24,7 +24,7 @@ import java.util.Properties;
  * A class dedicated to storing the config values of shaderpacks. Right now it only stores the path to the current shaderpack
  */
 public class IrisConfig {
-	private static final String COMMENT = "This file stores configuration options for Iris, such as the currently active shaderpack";
+	private static final String COMMENT = "This file stores configuration options for Voxelyn Shaders, such as the currently active shaderpack";
 	private static final Gson GSON = new Gson();
 	private final Path propertiesPath;
 	private final Path excludedPath;

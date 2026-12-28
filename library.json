@@ -1,0 +1,32 @@
+{
+  "slug": "shaders",
+  "modId": "voxelyn_shaders",
+  "name": "Voxelyn Shaders",
+  "side": "client",
+  "categories": [
+    "visuals"
+  ],
+  "licence": {
+    "id": "LGPL-3.0-only"
+  },
+  "summary": "Use shader packs in Voxelyn: real shadows, moving water and softer light.",
+  "description": "Use shader packs in Voxelyn: real shadows, moving water and softer light. Works with packs made for OptiFine and Iris.\n\nNo shader packs are included. Add one on your Mod pack screen in the launcher, then press I in a world to choose it and change its settings. Press K to turn shaders on or off.\n\nShaders make your graphics card work much harder. If the game slows down, pick a lower profile in the shader pack's settings.\n\nOnly needed on your own PC: it works on any server.\n\nThis is a modified version of Iris for the Voxelyn mod loader. It is a separate mod, not made or supported by the Iris team. Please don't report problems with it to them.",
+  "credits": [
+    {
+      "name": "Iris",
+      "author": "coderbot, IMS212 and the Iris contributors",
+      "url": "https://github.com/IrisShaders/Iris",
+      "licence": "LGPL-3.0-only",
+      "note": "Adapted for the Voxelyn mod loader."
+    },
+    {
+      "name": "glsl-transformer",
+      "author": "douira",
+      "url": "https://github.com/IrisShaders/glsl-transformer",
+      "licence": "AGPL-3.0-only",
+      "note": "Bundled unmodified."
+    }
+  ],
+  "sourceUrl": "https://github.com/JoshuaHiggins1996/voxelyn-shaders",
+  "issuesUrl": "https://github.com/JoshuaHiggins1996/voxelyn-shaders/issues"
+}

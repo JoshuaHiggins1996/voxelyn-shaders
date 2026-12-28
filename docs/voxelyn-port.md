@@ -15,15 +15,11 @@ Forked from Iris `26.4` at `82c5f0ad2` on 26 December 2026. Upstream is the `ups
   starts, reports "Shaders are disabled because no valid shaderpack is selected", and a flat world renders like
   vanilla. This needed loader changes (Voxelyn's `docs/fabric-compatibility.md`, "Rule for our own patches").
 
-## Not done (search for `TODO(voxelyn)`)
+## Not done
 
-- **Terrain with a pack on.** Upstream wrote the extra per-vertex data (block id, mid-texture coordinate, tangent, mid-block) inside Sodium's chunk mesher. That has to be written in the vanilla section mesher. Until then terrain is missing that data under a shader pack.
-- **Shadow-pass terrain.** `ShadowRenderer` no longer sets up or draws terrain into the shadow map; block entities in the shadow pass are not collected either.
-- **Chunk debug lines** in the F3 overlay (they came from Sodium).
-- **PBR sprite animation marking** (`MixinSpriteContents` hooked a Sodium method to keep normal and specular sprites animating).
-- **Voxelyn's own faster terrain renderer.** Not yet checked against this mod; it may need to turn itself off while a shader pack is on.
-- **Names and links inside the game** still say Iris and point at Iris's pages.
-- **To verify by eye:** the projection matrix swap (reverse-Z handling) and fog values.
+- Chunk debug lines in the F3 overlay (they came from Sodium).
+- Distant Horizons support is still in the code but has not been tried.
+- Packs that draw terrain through tessellation or geometry programs have not been tried.
 
 ## Building
 
@@ -43,12 +39,6 @@ How it works:
 - `ExtendedShader` accepts a uniform block bound as a whole buffer (the game binds `Globals` that way).
 
 Checked with `testpacks/voxelyn-test` (stone tinted by block id, planks show the tangent, bricks show the mid-texture quadrants, water and glass through `gbuffers_water`) and with Complementary Reimagined r5.10.1, which loads and draws terrain, water, glass, sky and clouds. With shaders off the game still looks like vanilla.
-
-Not done yet:
-
-- Core-profile packs: `SodiumCoreTransformer` still expects Sodium's data.
-- The built-in fallback terrain program has not been checked on its own.
-- A run without Fabric API (the game's own `addQuad` path) has not been tried.
 
 ## Shadows and the comparison with Iris (26 December 2026)
 
@@ -132,4 +122,22 @@ The packs in `testpacks/voxelyn-diag*` draw raw inputs so they can be compared w
 light and normals (1), block ids, mid-block, tangents and the shadow map (2), depth and projection (3), texture alpha
 and the cut-out test (4), and vertex colour and alpha with `separateAo` on (5). Pack 5 is the one that showed this.
 
-Still open: one band of the shadow map is empty in ours where Iris has terrain (seen with pack 2).
+The empty band in the shadow map (seen with pack 2) is explained below.
+
+## Ready for release (28 December 2026)
+
+- **No Fabric API.** Keys and the settings screen are registered through Voxelyn's own client entry point
+  (`VoxelynClient`). The mixin configs ask for Java 25: without Fabric API nothing else raises Mixin's level, and three
+  mixins with nested classes were skipped.
+- **Block entities cast shadows** (chests, banners, lecterns) for packs that ask for it. Complementary only does with
+  its Entity Shadows option on Full.
+- **Terrain behind the player casts shadows.** The game only builds the sections the player can see, so a wall behind
+  the player had no shadow until they looked at it. `MixinLevelExtractor_ShadowSections` queues up to eight sections a
+  frame that the shadow pass wanted. This was the empty band in the shadow map.
+- **Core-profile packs** go through `VanillaTerrainTransformer.transformCore`. `testpacks/voxelyn-core` is
+  `voxelyn-test` rewritten that way and draws the same picture (its water is not tinted).
+- **Packs with no terrain program** failed to load, because the built-in one still read Sodium's fog. It now reads the
+  game's fog block (`testpacks/voxelyn-fallback`).
+- **Checked with Complementary Reimagined r5.10.1:** Vulkan and OpenGL, day, night, rain, underwater, Nether, End, the
+  shader menu, the on/off key, and with 17 other Voxelyn mods. Also the per-section draw path
+  (`-Dvoxelyn.shaders.noMultiDraw=true`), which cards without multi-draw use. One graphics card (NVIDIA) only.

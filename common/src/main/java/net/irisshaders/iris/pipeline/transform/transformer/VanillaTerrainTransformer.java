@@ -40,7 +40,8 @@ public class VanillaTerrainTransformer {
 
 	/** Whether pack terrain is drawn through the game's multi-draw path. Fixed for the session (a device capability). */
 	public static boolean multiDraw() {
-		return RenderSystem.isMultidrawIndirectAvailable();
+		// The switch is for testing the path that graphics cards without multi-draw take.
+		return !Boolean.getBoolean("voxelyn.shaders.noMultiDraw") && RenderSystem.isMultidrawIndirectAvailable();
 	}
 
 	public static void transform(ASTParser t, TranslationUnit tree, Root root, SodiumParameters parameters) {
