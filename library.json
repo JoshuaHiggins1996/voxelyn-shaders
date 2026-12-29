@@ -28,5 +28,19 @@
     }
   ],
   "sourceUrl": "https://github.com/JoshuaHiggins1996/voxelyn-shaders",
-  "issuesUrl": "https://github.com/JoshuaHiggins1996/voxelyn-shaders/issues"
+  "issuesUrl": "https://github.com/JoshuaHiggins1996/voxelyn-shaders/issues",
+  "screenshots": [
+    {
+      "file": "screenshots/library/1.jpg",
+      "caption": "With the Complementary Reimagined shader pack"
+    },
+    {
+      "file": "screenshots/library/2.jpg",
+      "caption": "The same view without shaders"
+    },
+    {
+      "file": "screenshots/library/3.jpg",
+      "caption": "Morning light, with Complementary Reimagined"
+    }
+  ]
 }
