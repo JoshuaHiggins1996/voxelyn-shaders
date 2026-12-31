@@ -7,6 +7,8 @@ import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.framegraph.FrameGraphBuilder;
 import com.mojang.blaze3d.framegraph.FramePass;
 import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import net.irisshaders.iris.vertices.ImmediateState;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.RenderPass;
@@ -256,10 +258,47 @@ public abstract class MixinLevelRenderer {
 		}
 		pipeline.finalizeLevelRendering();
 		pipeline = null;
+		voxelyn$drawOnTop();
 
 		IrisRenderSystem.restoreCullingState();
 
 		if (SystemTimeUniforms.COUNTER.getAsInt() == 3) IrisVKProtection.weAreSafeNow();
+	}
+
+	// Voxelyn: outlines that show through walls (debug shapes "always on top"). The game draws them with an empty depth
+	// texture of their own, but a pack's programs always use the main depth, so walls hid them. They wait until the pack
+	// is done and are then drawn the game's own way.
+	@Unique
+	private FeatureRenderDispatcher.@Nullable PreparedFrame voxelyn$onTop;
+
+	@WrapOperation(method = MojLambdas.RENDER_MAIN_PASS, require = 1, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;executeAlwaysOnTop(Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;Lcom/mojang/blaze3d/pipeline/RenderTarget;Z)V"))
+	private void voxelyn$keepOnTop(LevelRenderer instance, FeatureRenderDispatcher.PreparedFrame frame, RenderTarget target,
+		boolean separateDepth, Operation<Void> original) {
+		if (pipeline instanceof IrisRenderingPipeline) {
+			voxelyn$onTop = frame;
+		} else {
+			original.call(instance, frame, target, separateDepth);
+		}
+	}
+
+	@Unique
+	private void voxelyn$drawOnTop() {
+		FeatureRenderDispatcher.PreparedFrame frame = voxelyn$onTop;
+		voxelyn$onTop = null;
+		if (frame == null) {
+			return;
+		}
+		RenderTarget main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+		boolean previous = ImmediateState.bypass;
+		ImmediateState.bypass = true;
+		// The game clears this depth itself right after the level, so nothing needs what was in it.
+		try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Always on top", RenderPassLayouts.COLOR_DEPTH,
+			main.getColorTextureView(), Optional.empty(), main.getDepthTextureView(), OptionalDouble.of(0.0))) {
+			RenderSystem.bindDefaultUniforms(pass);
+			frame.executeAlwaysOnTop(pass);
+		} finally {
+			ImmediateState.bypass = previous;
+		}
 	}
 
 	// Do this before main pass submission so shadow maps are ready before terrain draws.

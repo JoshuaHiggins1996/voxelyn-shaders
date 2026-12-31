@@ -149,3 +149,10 @@ The empty band in the shadow map (seen with pack 2) is explained below.
 - **Plain Fabric Loader starts again.** Making the keys loaded `VoxelynClient`, which needs Voxelyn's classes.
   `VoxelynClient` now hands its key registration to `IrisFabricHelpers` instead. On Fabric the keys work with their
   default letters; they aren't in the Controls screen, which would take Fabric API.
+
+## 0.1.3 (31 December 2026)
+
+- **Outlines meant to show through walls do so with a pack on.** The game draws its "always on top" shapes against an
+  empty depth texture of their own; the pack's programs used the world's depth, so walls hid them. They now wait until
+  the pack is done and are drawn the game's own way. Voxelyn Sort's chest search and `WorldMarkers` need this. They are
+  drawn over the player's hand too, because a pack draws the hand earlier than the game does.
